@@ -1,3 +1,5 @@
+import type { PostSourceType } from '../lib/posts';
+
 // 独立文章（public/articles/<slug>/index.html）的元数据登记处。
 // 首页、/blog 列表、RSS 均从此处合并，新增独立文章只需在此追加一条。
 export interface StandalonePost {
@@ -7,6 +9,8 @@ export interface StandalonePost {
   tags: string[];
   /** 站内绝对路径，如 /articles/android-pixel-density/ */
   url: string;
+  /** 文章来源类型，默认 original（原创不显示角标） */
+  sourceType?: PostSourceType;
 }
 
 export const standalonePosts: StandalonePost[] = [
@@ -16,6 +20,7 @@ export const standalonePosts: StandalonePost[] = [
     date: new Date('2026-11-21'),
     tags: ['英伟达', '黄仁勋', 'Stratechery', 'AI'],
     url: '/articles/jensen-huang/',
+    sourceType: 'translation',
   },
   {
     title: '5 个词，重新搞懂 Android 像素密度',

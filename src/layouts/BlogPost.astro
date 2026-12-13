@@ -2,7 +2,7 @@
 import BaseLayout from './BaseLayout.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
-import { formatPostDate } from '../lib/posts';
+import { formatPostDate, getSourceBadgeMeta, type PostSourceType } from '../lib/posts';
 
 interface Heading {
   depth: number;
@@ -17,9 +17,24 @@ interface Props {
   excerpt?: string;
   headings?: Heading[];
   readingTime?: number;
+  sourceType?: PostSourceType;
+  sourceName?: string;
+  sourceUrl?: string;
 }
 
-const { title, date, tags, excerpt, headings = [], readingTime } = Astro.props;
+const {
+  title,
+  date,
+  tags,
+  excerpt,
+  headings = [],
+  readingTime,
+  sourceType = 'original',
+  sourceName,
+  sourceUrl,
+} = Astro.props;
+const sourceBadge = getSourceBadgeMeta(sourceType);
+const hasSourceNotice = Boolean(sourceBadge && (sourceName || sourceUrl));
 const giscusRepo = 'HeyRocPeng/heyrocpeng.github.io';
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
@@ -60,7 +75,11 @@ const blogPostingLd = {
           </div>
         )}
         <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-snug text-text mb-3">
-          {title}
+          {sourceBadge && (
+            <span class={`inline-block align-[3px] mr-2 font-mono text-xs font-normal tracking-normal leading-tight px-2 py-0.5 rounded border whitespace-nowrap ${sourceBadge.className}`}>
+              {sourceBadge.label}
+            </span>
+          )}{title}
         </h1>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-text-subtle">
           <time datetime={date.toISOString()}>
@@ -78,6 +97,28 @@ const blogPostingLd = {
           </span>
         </div>
       </header>
+
+      {hasSourceNotice && sourceBadge && (
+        <aside class="mb-8 px-4 py-3 rounded border border-border bg-bg-subtle/70 text-xs sm:text-sm text-text-muted flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span class="font-mono font-medium text-text">{sourceBadge.label}说明</span>
+          <span aria-hidden="true" class="text-text-subtle">·</span>
+          <span>
+            {sourceBadge.prefix}
+            {sourceUrl ? (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-accent hover:underline underline-offset-2 ml-1 break-all"
+              >
+                {sourceName || sourceUrl} ↗
+              </a>
+            ) : (
+              <span class="text-text font-medium ml-1">{sourceName}</span>
+            )}
+          </span>
+        </aside>
+      )}
 
       <div class="prose prose-neutral prose-pre:bg-bg-card prose-pre:border prose-pre:border-border max-w-none">
         <slot />

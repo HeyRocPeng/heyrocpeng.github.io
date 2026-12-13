@@ -27,7 +27,7 @@ npm run preview    # 本地预览生产构建结果
 ├── astro.config.mjs           # 站点域名、sitemap（合并独立文章）与 rehype 插件（移动端表格包裹）
 ├── scripts/sync-mbti.mjs      # predev/prebuild 钩子：同步 tools/mbti-test/{index,big5}.html -> public/mbti-test/
 ├── src/
-│   ├── content.config.ts      # blog 集合 schema：title、date、tags[]、category（默认 AI）、excerpt
+│   ├── content.config.ts      # blog 集合 schema：title、date、tags[]、category（默认 AI）、excerpt、sourceType（original/translation/repost）、sourceName、sourceUrl
 │   ├── content/blog/          # Markdown 文章，命名规范 YYYY-MM-DD-title.md
 │   ├── data/standalone-posts.ts # 独立单文件 HTML 文章元数据登记表
 │   ├── lib/posts.ts           # 合并 Markdown 与独立文章、排序与日期格式化
@@ -57,7 +57,7 @@ npm run preview    # 本地预览生产构建结果
 适用于不转 Markdown、不套 `BlogPost` 布局的自包含页面：
 
 1. 将完整页面放入 `public/articles/<slug>/index.html`（线上访问路径 `/articles/<slug>/`）。
-2. 在 `src/data/standalone-posts.ts` 中登记 `title`、`excerpt`、`date`、`tags`、`url`，确保首页、`/blog`、`/rss.xml` 与 `sitemap` 自动收录。
+2. 在 `src/data/standalone-posts.ts` 中登记 `title`、`excerpt`、`date`、`tags`、`url`（如为翻译或转载一并设置 `sourceType`），确保首页、`/blog`、`/rss.xml` 与 `sitemap` 自动收录。
 3. 运行 `npm run build` 验证。
 
 ### 3. 子工具维护（`tools/mbti-test/`）

@@ -28,6 +28,9 @@ const readingTime = Math.max(1, Math.ceil(chineseChars / 300 + latinWords / 200)
   excerpt={post.data.excerpt}
   headings={headings}
   readingTime={readingTime}
+  sourceType={post.data.sourceType}
+  sourceName={post.data.sourceName}
+  sourceUrl={post.data.sourceUrl}
 >
   <Content />
 </BlogPost>

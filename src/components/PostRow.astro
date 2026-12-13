@@ -1,4 +1,6 @@
 ---
+import { getSourceBadgeMeta, type PostSourceType } from '../lib/posts';
+
 interface Props {
   title: string;
   excerpt: string;
@@ -6,10 +8,12 @@ interface Props {
   href: string;
   tags?: string[];
   isStandalone?: boolean;
+  sourceType?: PostSourceType;
   dataTags?: string;
 }
 
-const { title, excerpt, date, href, tags = [], isStandalone = false, dataTags } = Astro.props;
+const { title, excerpt, date, href, tags = [], isStandalone = false, sourceType = 'original', dataTags } = Astro.props;
+const sourceBadge = getSourceBadgeMeta(sourceType);
 ---
 
 <a
@@ -21,7 +25,11 @@ const { title, excerpt, date, href, tags = [], isStandalone = false, dataTags } 
   <div class="min-w-0">
     <div class="flex flex-wrap items-baseline gap-2 mb-1.5">
       <h3 class="text-base font-semibold text-text leading-snug group-hover:text-accent transition-colors">
-        {title}
+        {sourceBadge && (
+          <span class={`inline-block align-[1px] mr-1.5 font-mono text-[11px] font-normal leading-tight px-1.5 py-0.5 rounded border whitespace-nowrap ${sourceBadge.className}`}>
+            {sourceBadge.label}
+          </span>
+        )}{title}
       </h3>
       {isStandalone && (
         <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-[#ffd8a8] whitespace-nowrap">

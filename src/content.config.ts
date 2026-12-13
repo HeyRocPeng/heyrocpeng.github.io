@@ -9,6 +9,9 @@ const blog = defineCollection({
     tags: z.array(z.string()).default([]),
     category: z.string().default('AI'),
     excerpt: z.string().default(''),
+    sourceType: z.enum(['original', 'translation', 'repost']).default('original'),
+    sourceName: z.string().optional(),
+    sourceUrl: z.string().url().optional(),
   }),
 });
 

@@ -1,9 +1,12 @@
 ---
-title: 译｜Claude Code 大型代码库实战：配置模式、扩展层和成功部署的三个关键
+title: Claude Code 大型代码库实战：配置模式、扩展层和成功部署的三个关键
 date: 2026-05-24
 tags: [Claude Code, Best Practices, Large Codebase, Anthropic, Harness Engineering]
 category: AI
 excerpt: Anthropic 官方文章完整译文——覆盖 Claude Code 在百万行代码库中的配置模式、七层扩展架构、三种成功部署策略，以及可直接复用的 CLAUDE.md 模板。
+sourceType: translation
+sourceName: "How Claude Code works in large codebases: Best practices and where to start（Anthropic 官方博客）"
+sourceUrl: https://claude.com/blog/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start
 ---
 > 原文：[How Claude Code works in large codebases: Best practices and where to start](https://claude.com/blog/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start)（2026-05-14，Anthropic 官方博客）
 >

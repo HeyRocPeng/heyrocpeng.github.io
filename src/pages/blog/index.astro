@@ -45,6 +45,7 @@ const allTags = [...new Set(allPosts.flatMap((p) => p.tags))].sort();
           href={post.url}
           tags={post.tags}
           isStandalone={post.isStandalone}
+          sourceType={post.sourceType}
           dataTags={JSON.stringify(post.tags)}
         />
       ))}
