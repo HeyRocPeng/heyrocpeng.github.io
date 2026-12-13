@@ -32,4 +32,4 @@ tools/
 └── mbti-test/     # 独立维护的性格测试工具（构建前自动同步至 public/mbti-test/）
 ```
 
-详细维护约定见 [CLAUDE.md](./CLAUDE.md)。
+详细维护约定见 [AGENTS.md](./AGENTS.md)。
