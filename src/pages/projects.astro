@@ -5,38 +5,52 @@ import Footer from '../components/Footer.astro';
 
 const projects: { title: string; description: string; tags: string[]; link?: string }[] = [
   {
-    title: 'AI News Hub',
+    title: 'AI HubReader',
     description:
-      'Android App，一屏读完当天 AI 世界。聚合 HackerNews、GitHub Trending、HuggingFace Papers、Product Hunt 等 8 个高质量信息源，配套数据管道每日预生成中文要点、跨源今日 Top 10 与热词榜，内置 WebView 支持阅读模式与整页翻译。',
+      '纸墨风格的 Android AI 资讯阅读器，零账号、零埋点。围绕「扫读今日 AI → 稍后阅读分诊 → 应用内深读」的低噪闭环设计：配套管道每日抓取 8 个高质量信息源，预生成中文摘要、跨源今日 Top 10、热词趋势与 AI 周刊；内置 WebView 支持阅读模式、原地双语翻译、流式摘要与划词 AI 解释，稍后阅读与收藏清晰分离。',
     tags: ['Kotlin', 'Jetpack Compose', 'Material 3', 'Android'],
-    link: 'https://github.com/burgessjp/AI-News-Hub',
+    link: 'https://github.com/burgessjp/AIHubReader',
   },
 ];
 ---
 
 <BaseLayout title="Projects" description="PENG 的开源项目和作品集">
   <Navbar />
-  <main class="max-w-3xl mx-auto px-6 pt-16 pb-16">
-    <h1 class="font-serif text-2xl font-bold mb-8">项目</h1>
-    <div>
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
+    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-6 pb-4 border-b-2 border-border-strong">项目</h1>
+    <div class="grid grid-cols-1 gap-4">
       {projects.map((project) => (
-        <div class="py-4 border-b border-border last:border-b-0">
-          <h3 class="font-serif text-base font-bold text-text mb-1">
-            {project.link ? (
-              <a href={project.link} target="_blank" rel="noopener" class="hover:text-accent">
-                {project.title}
+        <article class="p-5 bg-bg-card border border-border rounded">
+          <div class="flex items-baseline justify-between gap-3 mb-2">
+            <h2 class="text-base font-semibold text-text">
+              {project.link ? (
+                <a href={project.link} target="_blank" rel="noopener" class="hover:text-accent transition-colors">
+                  {project.title}
+                </a>
+              ) : (
+                project.title
+              )}
+            </h2>
+            {project.link && (
+              <a
+                href={project.link}
+                target="_blank"
+                rel="noopener"
+                class="font-mono text-xs text-accent hover:underline whitespace-nowrap"
+              >
+                GitHub ↗
               </a>
-            ) : (
-              project.title
             )}
-          </h3>
-          <p class="text-sm text-text-muted leading-relaxed mb-2">{project.description}</p>
-          <div class="flex flex-wrap gap-2">
+          </div>
+          <p class="text-sm text-text-muted leading-relaxed mb-3">{project.description}</p>
+          <div class="flex flex-wrap gap-1.5">
             {project.tags.map((tag) => (
-              <span class="text-xs px-2 py-0.5 rounded bg-bg-card text-accent">{tag}</span>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-bg text-text-subtle border border-border">
+                {tag}
+              </span>
             ))}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   </main>

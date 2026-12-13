@@ -21,23 +21,33 @@ const tools: { title: string; description: string; tags: string[]; link: string 
 ];
 ---
 
-<BaseLayout title="Tools" description="PENG 的站内在线小工具">
+<BaseLayout title="Tools" description="临时托管的静态在线小工具">
   <Navbar />
-  <main class="max-w-3xl mx-auto px-6 pt-16 pb-16">
-    <h1 class="font-serif text-2xl font-bold mb-8">工具</h1>
-    <div>
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
+    <div class="mb-6 pb-4 border-b-2 border-border-strong">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight mb-2">杂项工具</h1>
+      <p class="text-sm text-text-muted">临时托管在这里的独立静态小工具，与博客文章内容相互独立。</p>
+    </div>
+    <div class="grid grid-cols-1 gap-4">
       {tools.map((tool) => (
-        <div class="py-4 border-b border-border last:border-b-0">
-          <h3 class="font-serif text-base font-bold text-text mb-1">
-            <a href={tool.link} class="hover:text-accent">{tool.title}</a>
-          </h3>
-          <p class="text-sm text-text-muted leading-relaxed mb-2">{tool.description}</p>
-          <div class="flex flex-wrap gap-2">
+        <article class="p-5 bg-bg-card border border-border rounded">
+          <div class="flex items-baseline justify-between gap-3 mb-2">
+            <h2 class="text-base font-semibold text-text">
+              <a href={tool.link} class="hover:text-accent transition-colors">{tool.title}</a>
+            </h2>
+            <a href={tool.link} class="font-mono text-xs text-accent hover:underline whitespace-nowrap">
+              打开 ↗
+            </a>
+          </div>
+          <p class="text-sm text-text-muted leading-relaxed mb-3">{tool.description}</p>
+          <div class="flex flex-wrap gap-1.5">
             {tool.tags.map((tag) => (
-              <span class="text-xs px-2 py-0.5 rounded bg-bg-card text-accent">{tag}</span>
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-bg text-text-subtle border border-border">
+                {tag}
+              </span>
             ))}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   </main>

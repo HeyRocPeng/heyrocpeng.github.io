@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<BaseLayout title="404" description="页面不存在">
+  <Navbar />
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-16 sm:pt-24 pb-20">
+    <p class="font-mono text-xs text-accent uppercase tracking-wider mb-3">Error 404</p>
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-text mb-4">页面未找到</h1>
+    <p class="text-sm sm:text-base text-text-muted leading-relaxed mb-8">
+      你访问的地址可能已移动或不存在。可以回到首页或博客列表继续浏览。
+    </p>
+    <div class="flex flex-wrap gap-4">
+      <a
+        href="/"
+        class="inline-flex items-center text-sm font-semibold text-white bg-border-strong px-4 py-2 rounded hover:bg-accent transition-colors"
+      >
+        返回首页
+      </a>
+      <a
+        href="/blog/"
+        class="inline-flex items-center text-sm font-medium text-text border border-border px-4 py-2 rounded hover:border-border-strong transition-colors"
+      >
+        浏览博客
+      </a>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>

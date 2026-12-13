@@ -3,32 +3,32 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Navbar from '../../components/Navbar.astro';
 import PostRow from '../../components/PostRow.astro';
 import Footer from '../../components/Footer.astro';
-import { getCollection } from 'astro:content';
-import { standalonePosts } from '../../data/standalone-posts';
+import { formatPostMonth, getAllPosts } from '../../lib/posts';
 
-const allPosts = [
-  ...(await getCollection('blog')).map((p) => ({ ...p.data, url: `/blog/${p.id}/` })),
-  ...standalonePosts.map(({ url, ...data }) => ({ ...data, url })),
-].sort((a, b) => b.date.valueOf() - a.date.valueOf());
-
+const allPosts = await getAllPosts();
 const allTags = [...new Set(allPosts.flatMap((p) => p.tags))].sort();
 ---
 
-<BaseLayout title="Blog" description="技术文章 — Claude Code、AI Agent、React Native、Android 开发实战">
+<BaseLayout title="Blog" description="技术文章 -- Claude Code、AI Agent、React Native、Android 开发实战">
   <Navbar />
-  <main class="max-w-3xl mx-auto px-6 pt-16 pb-16">
-    <h1 class="font-serif text-2xl font-bold mb-8">博客</h1>
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
+    <div class="flex items-baseline justify-between mb-6">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">博客</h1>
+      <span id="post-count" class="font-mono text-xs text-text-subtle">{allPosts.length} 篇</span>
+    </div>
 
-    <div class="flex flex-wrap gap-2 mb-8" id="tag-filter">
+    <div class="flex flex-wrap gap-2 mb-6" id="tag-filter" role="group" aria-label="按标签筛选">
       <button
-        class="tag-btn text-xs px-3 py-1 rounded-full bg-bg-card text-accent font-medium transition-colors active"
+        type="button"
+        class="tag-btn font-mono text-xs px-3 py-1.5 rounded border border-border-strong bg-border-strong text-white transition-colors active"
         data-tag="all"
       >
-        All
+        全部
       </button>
       {allTags.map((tag) => (
         <button
-          class="tag-btn text-xs px-3 py-1 rounded-full bg-bg-card text-text-muted transition-colors hover:text-accent"
+          type="button"
+          class="tag-btn font-mono text-xs px-3 py-1.5 rounded border border-border bg-bg-card text-text-muted hover:border-border-strong hover:text-text transition-colors"
           data-tag={tag}
         >
           {tag}
@@ -36,16 +36,17 @@ const allTags = [...new Set(allPosts.flatMap((p) => p.tags))].sort();
       ))}
     </div>
 
-    <div id="posts-list">
+    <div id="posts-list" class="border-t border-border">
       {allPosts.map((post) => (
-        <div class="post-item" data-tags={post.tags.join(',')}>
-          <PostRow
-            title={post.title}
-            excerpt={post.excerpt}
-            date={post.date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit' }).replace(/\//g, '.')}
-            href={post.url}
-          />
-        </div>
+        <PostRow
+          title={post.title}
+          excerpt={post.excerpt}
+          date={formatPostMonth(post.date)}
+          href={post.url}
+          tags={post.tags}
+          isStandalone={post.isStandalone}
+          dataTags={JSON.stringify(post.tags)}
+        />
       ))}
     </div>
   </main>
@@ -54,27 +55,39 @@ const allTags = [...new Set(allPosts.flatMap((p) => p.tags))].sort();
 
 <script>
   const filterContainer = document.getElementById('tag-filter');
-  const postItems = document.querySelectorAll('.post-item');
+  const postItems = document.querySelectorAll<HTMLElement>('#posts-list .post-item');
+  const countEl = document.getElementById('post-count');
+
+  const activeClasses = ['active', 'bg-border-strong', 'border-border-strong', 'text-white'];
+  const inactiveClasses = ['bg-bg-card', 'border-border', 'text-text-muted'];
 
   filterContainer?.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('.tag-btn');
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.tag-btn');
     if (!btn) return;
 
-    const tag = btn.dataset.tag;
-    filterContainer.querySelectorAll('.tag-btn').forEach((b) => {
-      b.classList.remove('active', 'text-accent');
-      b.classList.add('text-text-muted');
+    const tag = btn.dataset.tag ?? 'all';
+    filterContainer.querySelectorAll<HTMLButtonElement>('.tag-btn').forEach((b) => {
+      const isSelected = b === btn;
+      b.classList.toggle('active', isSelected);
+      activeClasses.forEach((c) => b.classList.toggle(c, isSelected));
+      inactiveClasses.forEach((c) => b.classList.toggle(c, !isSelected));
     });
-    btn.classList.add('active', 'text-accent');
-    btn.classList.remove('text-text-muted');
 
+    let visibleCount = 0;
     postItems.forEach((item) => {
-      const el = item as HTMLElement;
-      if (tag === 'all' || el.dataset.tags?.includes(tag!)) {
-        el.style.display = '';
-      } else {
-        el.style.display = 'none';
+      let itemTags: string[] = [];
+      try {
+        itemTags = JSON.parse(item.dataset.tags ?? '[]');
+      } catch {
+        itemTags = [];
       }
+      const match = tag === 'all' || itemTags.includes(tag);
+      item.style.display = match ? '' : 'none';
+      if (match) visibleCount += 1;
     });
+
+    if (countEl) {
+      countEl.textContent = `${visibleCount} 篇`;
+    }
   });
 </script>

@@ -35,8 +35,10 @@ const structuredData = jsonLd || defaultJsonLd;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#fafafa" />
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="alternate" type="application/rss+xml" title={siteName} href="/rss.xml" />
     <title>{title} | PENG</title>
 
@@ -59,7 +61,7 @@ const structuredData = jsonLd || defaultJsonLd;
       <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     )}
   </head>
-  <body class="min-h-screen overflow-x-hidden">
+  <body class="min-h-screen flex flex-col bg-bg text-text overflow-x-clip">
     <slot />
   </body>
 </html>

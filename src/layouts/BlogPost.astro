@@ -2,6 +2,7 @@
 import BaseLayout from './BaseLayout.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
+import { formatPostDate } from '../lib/posts';
 
 interface Heading {
   depth: number;
@@ -46,37 +47,45 @@ const blogPostingLd = {
 
 <BaseLayout title={title} description={excerpt} type="article" publishedTime={date} tags={tags} jsonLd={blogPostingLd}>
   <Navbar />
-  <main class="max-w-3xl mx-auto px-6 pt-16 pb-16">
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
     <article>
-      <header class="mb-10">
-        <div class="flex flex-wrap gap-2 mb-4">
-          {tags.map((tag) => (
-            <span class="text-xs px-3 py-0.5 rounded-full bg-bg-card text-accent">
-              {tag}
-            </span>
-          ))}
-        </div>
-        <h1 class="font-serif text-3xl font-bold mb-3">{title}</h1>
-        <div class="flex items-center gap-4 text-sm text-text-muted">
-          <time>
-            {date.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })}
+      <header class="pb-6 mb-8 border-b-2 border-border-strong">
+        {tags.length > 0 && (
+          <div class="flex flex-wrap gap-1.5 mb-3">
+            {tags.map((tag) => (
+              <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-bg-card text-text-subtle border border-border">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-snug text-text mb-3">
+          {title}
+        </h1>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-text-subtle">
+          <time datetime={date.toISOString()}>
+            {formatPostDate(date)}
           </time>
-          <span>·</span>
-          {readingTime && <span>约 {readingTime} 分钟阅读</span>}
-          {readingTime && <span>·</span>}
-          <span id="busuanzi_container_page_pv">
+          {readingTime && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>约 {readingTime} 分钟阅读</span>
+            </>
+          )}
+          <span id="busuanzi_container_page_pv" style="display: none;">
+            <span aria-hidden="true" class="mr-3">·</span>
             <span id="busuanzi_value_page_pv"></span> 次阅读
           </span>
         </div>
       </header>
 
-      <div class="prose prose-neutral prose-pre:bg-bg-card prose-pre:border prose-pre:border-border prose-code:text-accent prose-a:text-accent prose-headings:font-serif max-w-none">
+      <div class="prose prose-neutral prose-pre:bg-bg-card prose-pre:border prose-pre:border-border max-w-none">
         <slot />
       </div>
     </article>
 
     <section class="mt-16 pt-8 border-t border-border">
-      <h2 class="font-serif text-xl font-bold mb-6">评论</h2>
+      <h2 class="text-lg font-bold tracking-tight mb-6">评论</h2>
       <div class="giscus"></div>
       <script is:inline src="https://giscus.app/client.js"
         data-repo={giscusRepo}
@@ -98,18 +107,24 @@ const blogPostingLd = {
   </main>
   <Footer />
 
-  <script is:inline async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+  <script is:inline async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 
   {headings.length > 0 && (
     <div id="toc-widget">
-      <button id="toc-toggle" aria-label="目录">
+      <button
+        id="toc-toggle"
+        type="button"
+        aria-label="目录"
+        aria-expanded="false"
+        aria-controls="toc-panel"
+      >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="3" y1="6" x2="21" y2="6"/>
           <line x1="3" y1="12" x2="15" y2="12"/>
           <line x1="3" y1="18" x2="18" y2="18"/>
         </svg>
       </button>
-      <nav id="toc-panel">
+      <nav id="toc-panel" aria-label="文章目录">
         <ul>
           {headings.map((h) => (
             <li class={h.depth === 3 ? 'toc-h3' : ''} data-slug={h.slug}>
@@ -124,8 +139,8 @@ const blogPostingLd = {
   <style is:inline>
     #toc-widget {
       position: fixed;
-      bottom: 2rem;
-      right: 2rem;
+      bottom: 1.5rem;
+      right: 1.5rem;
       z-index: 50;
     }
     #toc-toggle {
@@ -134,13 +149,13 @@ const blogPostingLd = {
       justify-content: center;
       width: 2.5rem;
       height: 2.5rem;
-      border-radius: 0.5rem;
+      border-radius: 0.25rem;
       background: var(--color-bg-card);
-      border: 1px solid var(--color-border);
-      color: var(--color-text-muted);
+      border: 1px solid var(--color-border-strong);
+      color: var(--color-text);
       cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      transition: color 0.15s, border-color 0.15s;
     }
     #toc-toggle:hover {
       color: var(--color-accent);
@@ -150,18 +165,19 @@ const blogPostingLd = {
       position: absolute;
       bottom: 3rem;
       right: 0;
-      width: 16rem;
+      width: 17rem;
+      max-width: calc(100vw - 2rem);
       max-height: 60vh;
       overflow-y: auto;
-      padding: 0.75rem 1rem;
-      border-radius: 0.5rem;
+      padding: 0.625rem 0.75rem;
+      border-radius: 0.25rem;
       background: var(--color-bg-card);
-      border: 1px solid var(--color-border);
-      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      border: 1px solid var(--color-border-strong);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(6px);
       pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
+      transition: opacity 0.15s, transform 0.15s;
     }
     #toc-panel.open {
       opacity: 1;
@@ -178,21 +194,24 @@ const blogPostingLd = {
     }
     #toc-panel li a {
       display: block;
-      padding: 0.3rem 0;
+      padding: 0.35rem 0.5rem;
       font-size: 0.8rem;
+      line-height: 1.45;
       color: var(--color-text-muted);
       text-decoration: none;
-      transition: color 0.15s;
+      border-left: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
     }
     #toc-panel li a:hover {
       color: var(--color-accent);
     }
     #toc-panel li.toc-active a {
       color: var(--color-accent);
+      border-left-color: var(--color-accent);
       font-weight: 600;
     }
     #toc-panel li.toc-h3 a {
-      padding-left: 1rem;
+      padding-left: 1.15rem;
     }
     @media (max-width: 640px) {
       #toc-widget {
@@ -200,7 +219,7 @@ const blogPostingLd = {
         right: 1rem;
       }
       #toc-panel {
-        width: 14rem;
+        width: 15rem;
       }
     }
   </style>
@@ -211,30 +230,45 @@ const blogPostingLd = {
       const panel = document.getElementById('toc-panel');
       if (!toggle || !panel) return;
 
+      const setOpen = (open) => {
+        panel.classList.toggle('open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+
       toggle.addEventListener('click', (e) => {
         e.stopPropagation();
-        panel.classList.toggle('open');
+        setOpen(!panel.classList.contains('open'));
+      });
+
+      panel.addEventListener('click', (e) => {
+        if (e.target.closest('a')) setOpen(false);
       });
 
       document.addEventListener('click', (e) => {
-        if (!panel.contains(e.target)) panel.classList.remove('open');
+        if (!panel.contains(e.target) && !toggle.contains(e.target)) setOpen(false);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setOpen(false);
       });
 
       const items = panel.querySelectorAll('li[data-slug]');
       if (items.length === 0) return;
 
-      const ids = Array.from(items).map(li => li.dataset.slug);
+      const ids = Array.from(items).map((li) => li.dataset.slug);
       const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
+        entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            items.forEach(li => li.classList.remove('toc-active'));
-            const active = panel.querySelector(`li[data-slug="${entry.target.id}"]`);
+            items.forEach((li) => li.classList.remove('toc-active'));
+            const selector = `li[data-slug="${CSS.escape(entry.target.id)}"]`;
+            const active = panel.querySelector(selector);
             if (active) active.classList.add('toc-active');
           }
         });
       }, { rootMargin: '-10% 0px -85% 0px' });
 
-      ids.forEach(id => {
+      ids.forEach((id) => {
+        if (!id) return;
         const el = document.getElementById(id);
         if (el) observer.observe(el);
       });
@@ -244,13 +278,19 @@ const blogPostingLd = {
   <script is:inline>
     document.querySelectorAll('pre code').forEach((block) => {
       const pre = block.parentElement;
+      if (!pre) return;
       const btn = document.createElement('button');
+      btn.type = 'button';
       btn.className = 'copy-btn';
       btn.textContent = '复制';
       btn.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(block.textContent);
-        btn.textContent = '已复制';
-        btn.classList.add('copied');
+        try {
+          await navigator.clipboard.writeText(block.textContent ?? '');
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+        } catch {
+          btn.textContent = '复制失败';
+        }
         setTimeout(() => {
           btn.textContent = '复制';
           btn.classList.remove('copied');

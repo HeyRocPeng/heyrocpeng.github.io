@@ -23,10 +23,12 @@ Requires Node >= 22.12.0.
 ```
 src/
 ├── components/    # Navbar, Hero, Footer, PostRow
-├── layouts/       # BaseLayout (shell), BlogPost (article + comments)
-├── pages/         # Routes: /, /about, /projects, /blog, /blog/[slug]
+├── data/          # standalone-posts.ts (独立 HTML 文章元数据)
+├── layouts/       # BaseLayout (shell), BlogPost (article + TOC + comments)
+├── lib/           # posts.ts (文章合并、排序与日期格式化)
+├── pages/         # Routes: /, /blog, /blog/[...slug], /projects, /about, /tools, /404, /rss.xml
 ├── content/blog/  # Markdown posts (YYYY-MM-DD-title.md)
-└── styles/        # global.css — Tailwind + theme variables
+└── styles/        # global.css — Tailwind + Swiss Minimal Grid theme tokens
 ```
 
 **Routing**: File-based. Blog posts use `[...slug].astro` catch-all with content collection `blog`.
@@ -35,10 +37,11 @@ src/
 
 ## Design System
 
-Warm ink theme defined in `global.css` `@theme` block:
-- Background `#f2efe9`, card `#e4dfd6`, text `#2c2c2c`, accent `#4a6741`, border `#d9d2c7`
-- Headings: serif (Songti SC). Body: system sans-serif.
-- Content area: `max-w-3xl mx-auto px-6`
+Swiss Minimal Grid theme defined in `src/styles/global.css` `@theme` block:
+- Background `#fafafa`, card `#ffffff`, subtle `#f4f4f5`, text `#111111`, muted `#52525b`, accent `#d9480f`, border `#e4e4e7`, strong border `#18181b`
+- Typography: system sans-serif for headings and body; monospace for metadata, dates, tags, and code.
+- Content area: `max-w-3xl w-full mx-auto px-4 sm:px-6`
+- Mobile: markdown tables are auto-wrapped in `.table-wrap` (`overflow-x: auto`) via rehype plugin in `astro.config.mjs`.
 
 ## External Integrations
 
@@ -70,7 +73,8 @@ Warm ink theme defined in `global.css` `@theme` block:
 
 - **唯一事实源是 `mbti-test/`**；`public/mbti-test/` 由 `scripts/sync-mbti.mjs` 在 `predev`/`prebuild` 时自动同步，已 gitignore，不要手工编辑或提交
 - 改动 `mbti-test/*.html` 后：进入 `mbti-test/` 跑它 CLAUDE.md 里的验证命令 → 回根目录 `npm run build` → commit + push
-- 站内入口在 `src/pages/tools.astro`（卡片文案与链接）
+- 站内入口在 `src/pages/tools.astro`（仅在页脚提供弱链接入口，不在主导航展示）
+- 另托管静态工具 `public/logistics-tools/`（同样通过 `/tools/` 访问）
 
 ## Deployment
 

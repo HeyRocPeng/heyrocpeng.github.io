@@ -4,15 +4,40 @@ interface Props {
   excerpt: string;
   date: string;
   href: string;
+  tags?: string[];
+  isStandalone?: boolean;
+  dataTags?: string;
 }
 
-const { title, excerpt, date, href } = Astro.props;
+const { title, excerpt, date, href, tags = [], isStandalone = false, dataTags } = Astro.props;
 ---
 
-<a href={href} class="flex gap-4 py-4 border-b border-border no-underline group last:border-b-0">
-  <span class="text-xs text-accent whitespace-nowrap pt-0.5 font-medium">{date}</span>
+<a
+  href={href}
+  data-tags={dataTags}
+  class="post-item grid grid-cols-1 sm:grid-cols-[88px_1fr] gap-1.5 sm:gap-5 py-5 border-b border-border no-underline group"
+>
+  <span class="font-mono text-xs text-text-subtle pt-0.5">{date}</span>
   <div class="min-w-0">
-    <h3 class="font-serif text-base font-bold text-text mb-1 group-hover:text-accent transition-colors">{title}</h3>
-    <p class="text-sm text-text-muted leading-relaxed line-clamp-2">{excerpt}</p>
+    <div class="flex flex-wrap items-baseline gap-2 mb-1.5">
+      <h3 class="text-base font-semibold text-text leading-snug group-hover:text-accent transition-colors">
+        {title}
+      </h3>
+      {isStandalone && (
+        <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-accent-soft text-accent border border-[#ffd8a8] whitespace-nowrap">
+          独立长文 ↗
+        </span>
+      )}
+    </div>
+    <p class="text-sm text-text-muted leading-relaxed line-clamp-2 mb-2.5">{excerpt}</p>
+    {tags.length > 0 && (
+      <div class="flex flex-wrap gap-1.5">
+        {tags.map((tag) => (
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-bg-card text-text-subtle border border-border">
+            {tag}
+          </span>
+        ))}
+      </div>
+    )}
   </div>
 </a>

@@ -4,32 +4,43 @@ import Navbar from '../components/Navbar.astro';
 import Hero from '../components/Hero.astro';
 import PostRow from '../components/PostRow.astro';
 import Footer from '../components/Footer.astro';
-import { getCollection } from 'astro:content';
-import { standalonePosts } from '../data/standalone-posts';
+import { formatPostMonth, getAllPosts } from '../lib/posts';
 
-const posts = [
-  ...(await getCollection('blog')).map((p) => ({ ...p.data, url: `/blog/${p.id}/` })),
-  ...standalonePosts.map(({ url, ...data }) => ({ ...data, url })),
-]
-  .sort((a, b) => b.date.valueOf() - a.date.valueOf())
-  .slice(0, 6);
+const allPosts = await getAllPosts();
+const latestPosts = allPosts.slice(0, 6);
 ---
 
-<BaseLayout title="Home" description="PENG 的技术博客 — Android、React Native、AI 辅助开发、Claude Code 实践">
+<BaseLayout title="Home" description="PENG 的技术博客 -- Android、React Native、AI 辅助开发、Claude Code 实践">
   <Navbar />
-  <main class="max-w-3xl mx-auto px-6 pb-16">
+  <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-16">
     <Hero />
-    <div class="text-xs text-text-muted uppercase tracking-wider mb-4">最新文章</div>
-    <div>
-      {posts.map((post) => (
-        <PostRow
-          title={post.title}
-          excerpt={post.excerpt}
-          date={post.date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit' }).replace(/\//g, '.')}
-          href={post.url}
-        />
-      ))}
-    </div>
+
+    <section>
+      <div class="flex items-baseline justify-between mb-3">
+        <h2 class="font-mono text-xs text-text-subtle uppercase tracking-wider">最新文章</h2>
+        <span class="font-mono text-xs text-text-subtle">{String(allPosts.length).padStart(2, '0')} POSTS</span>
+      </div>
+      <div class="border-t border-border">
+        {latestPosts.map((post) => (
+          <PostRow
+            title={post.title}
+            excerpt={post.excerpt}
+            date={formatPostMonth(post.date)}
+            href={post.url}
+            tags={post.tags}
+            isStandalone={post.isStandalone}
+          />
+        ))}
+      </div>
+      <div class="mt-6">
+        <a
+          href="/blog/"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-text border-b border-border-strong pb-0.5 hover:text-accent hover:border-accent transition-colors"
+        >
+          查看全部文章 ({allPosts.length}) →
+        </a>
+      </div>
+    </section>
   </main>
   <Footer />
 </BaseLayout>

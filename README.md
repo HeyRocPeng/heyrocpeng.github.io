@@ -1,43 +1,34 @@
-# Astro Starter Kit: Minimal
+# PENG Blog
 
-```sh
-npm create astro@latest -- --template minimal
+个人技术博客，基于 Astro 6 + Tailwind CSS 4 构建，通过 GitHub Actions 自动部署至 GitHub Pages（`https://burgessjp.github.io`）。
+
+## 本地开发
+
+需要 Node.js >= 22.12.0。
+
+```bash
+npm install
+npm run dev       # 本地开发服务（localhost:4321）
+npm run build     # 生产构建，输出至 dist/
+npm run preview   # 本地预览生产构建结果
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
+## 目录结构
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+src/
+├── components/    # Navbar、Hero、Footer、PostRow
+├── content/blog/  # Markdown 博客文章
+├── data/          # 独立 HTML 文章元数据（standalone-posts.ts）
+├── layouts/       # BaseLayout、BlogPost
+├── lib/           # 文章合并、排序与日期工具（posts.ts）
+├── pages/         # 站点路由（/、/blog、/projects、/about、/tools、/404、/rss.xml）
+└── styles/        # global.css（Tailwind CSS 4 与瑞士极简网格主题变量）
+public/
+├── articles/      # 独立交互式单文件 HTML 文章
+├── img/           # 文章静态图片
+└── logistics-tools/ # 临时托管的静态小工具
+mbti-test/         # 独立维护的性格测试工具（构建前自动同步至 public/mbti-test/）
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+详细维护约定见 [CLAUDE.md](./CLAUDE.md)。
