@@ -28,7 +28,8 @@ public/
 ├── articles/      # 独立交互式单文件 HTML 文章
 ├── img/           # 文章静态图片
 └── logistics-tools/ # 临时托管的静态小工具
-mbti-test/         # 独立维护的性格测试工具（构建前自动同步至 public/mbti-test/）
+tools/
+└── mbti-test/     # 独立维护的性格测试工具（构建前自动同步至 public/mbti-test/）
 ```
 
 详细维护约定见 [CLAUDE.md](./CLAUDE.md)。
