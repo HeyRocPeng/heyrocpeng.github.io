@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Astro static blog deployed to GitHub Pages at `burgessjp.github.io`. Chinese-language content about AI-assisted development. No Hexo source — this is the source of truth.
+Astro static blog deployed to GitHub Pages at `heyrocpeng.github.io`. Chinese-language content about AI-assisted development. No Hexo source — this is the source of truth.
 
 ## Commands
 
@@ -45,7 +45,7 @@ Swiss Minimal Grid theme defined in `src/styles/global.css` `@theme` block:
 
 ## External Integrations
 
-- **Giscus** — GitHub Discussions comments (repo: `burgessjp/burgessjp.github.io`, theme: `noborder_light`, lang: zh-CN)
+- **Giscus** — GitHub Discussions comments (repo: `HeyRocPeng/heyrocpeng.github.io`, theme: `noborder_light`, lang: zh-CN)
 - **Busuanzi** — page view counter (busuanzi.ibruce.info)
 - Both loaded via inline scripts in `BlogPost.astro`
 

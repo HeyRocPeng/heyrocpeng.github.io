@@ -20,7 +20,7 @@ interface Props {
 }
 
 const { title, date, tags, excerpt, headings = [], readingTime } = Astro.props;
-const giscusRepo = 'burgessjp/burgessjp.github.io';
+const giscusRepo = 'HeyRocPeng/heyrocpeng.github.io';
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
 const blogPostingLd = {
@@ -32,7 +32,7 @@ const blogPostingLd = {
   author: {
     '@type': 'Person',
     name: 'PENG',
-    url: 'https://github.com/burgessjp',
+    url: 'https://github.com/HeyRocPeng',
   },
   mainEntityOfPage: {
     '@type': 'WebPage',

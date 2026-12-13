@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import rehypeSlug from 'rehype-slug';
 import { standalonePosts } from './src/data/standalone-posts.ts';
 
-const SITE = 'https://burgessjp.github.io';
+const SITE = 'https://heyrocpeng.github.io';
 
 /** Wrap markdown <table> in a horizontally scrollable container for mobile. */
 function rehypeWrapTable() {

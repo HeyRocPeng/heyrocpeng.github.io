@@ -1,6 +1,6 @@
 # PENG Blog
 
-个人技术博客，基于 Astro 6 + Tailwind CSS 4 构建，通过 GitHub Actions 自动部署至 GitHub Pages（`https://burgessjp.github.io`）。
+个人技术博客，基于 Astro 6 + Tailwind CSS 4 构建，通过 GitHub Actions 自动部署至 GitHub Pages（`https://heyrocpeng.github.io`）。
 
 ## 本地开发
 
