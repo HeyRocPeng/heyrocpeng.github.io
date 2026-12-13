@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Android Text 布局与 CJK Fallback：中文单行文字为什么会被“顶”高</title>
+<style>
+  :root{
+    --bg:#f4f2ec;
+    --paper:#fffdf8;
+    --ink:#17181a;
+    --body:#3f3e3a;
+    --muted:#77746b;
+    --line:#ddd8cc;
+    --line-strong:#c9c3b5;
+    --green:#17795e;
+    --green-soft:rgba(23,121,94,.07);
+    --red:#b03a2e;
+    --red-soft:rgba(176,58,46,.06);
+    --amber:#a56a12;
+    --amber-soft:rgba(165,106,18,.07);
+    --blue:#2f6fb3;
+    --shadow:0 1px 2px rgba(30,25,10,.04), 0 14px 36px rgba(30,25,10,.06);
+    --radius:18px;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    font-size:17px;
+    line-height:1.75;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background:
+      radial-gradient(1100px 560px at 8% -8%, rgba(23,121,94,.07), transparent 62%),
+      radial-gradient(900px 520px at 108% 4%, rgba(176,58,46,.05), transparent 60%),
+      linear-gradient(180deg, rgba(255,255,255,.25), transparent 30%);
+  }
+  .wrap{max-width:1000px;margin:0 auto;padding:0 28px}
+  .progress{
+    position:fixed;top:0;left:0;height:3px;width:0;z-index:80;
+    background:linear-gradient(90deg,var(--green),#6aa88f 55%,var(--red));
+    transition:width .08s linear;
+  }
+  /* ---------- hero ---------- */
+  .hero{padding:76px 0 30px}
+  .hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:44px;align-items:center}
+  .eyebrow{
+    font-size:12px;font-weight:700;letter-spacing:.2em;
+    color:var(--green);text-transform:uppercase;
+  }
+  h1{
+    margin:18px 0 0;
+    font-size:clamp(34px,5.2vw,56px);
+    line-height:1.16;
+    letter-spacing:-.025em;
+    font-weight:750;
+  }
+  h1 em{font-style:normal;color:var(--red);position:relative;white-space:nowrap}
+  h1 em::after{
+    content:"";position:absolute;left:-2px;right:-2px;bottom:4px;height:10px;
+    background:rgba(176,58,46,.13);z-index:-1;border-radius:3px;
+  }
+  .lede{font-size:18px;line-height:1.75;color:#4a4944;margin:22px 0 0;max-width:600px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+  .meta span{
+    font-size:12.5px;color:#5d5b54;background:rgba(255,253,248,.7);
+    border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+  }
+  .hero-visual{
+    background:var(--paper);border:1px solid var(--line);border-radius:24px;
+    padding:16px 16px 10px;box-shadow:var(--shadow);
+  }
+  .hero-visual svg{display:block;width:100%;height:auto}
+  .hero-visual .cap{font-size:12px;color:var(--muted);text-align:center;margin:2px 0 6px;line-height:1.5}
+  /* ---------- nav ---------- */
+  .toc{
+    position:sticky;top:0;z-index:40;
+    background:rgba(244,242,236,.88);
+    -webkit-backdrop-filter:blur(14px);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .toc-inner{
+    max-width:1000px;margin:0 auto;padding:9px 28px;
+    display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;
+  }
+  .toc-inner::-webkit-scrollbar{display:none}
+  .toc a{
+    flex:0 0 auto;text-decoration:none;color:#5d5b54;font-size:13px;
+    padding:6px 11px;border-radius:999px;transition:background .18s,color .18s;
+    white-space:nowrap;
+  }
+  .toc a:hover{background:rgba(23,121,94,.08);color:var(--green)}
+  .toc a.active{background:var(--ink);color:#fff}
+  /* ---------- sections ---------- */
+  main{padding-bottom:40px}
+  section{padding:62px 0 8px;margin-top:54px;border-top:1px solid var(--line)}
+  section:first-of-type{border-top:0;margin-top:34px;padding-top:20px}
+  .sec-head{display:flex;gap:18px;align-items:flex-start;margin-bottom:26px}
+  .sec-num{
+    flex:0 0 auto;width:40px;height:40px;border-radius:50%;
+    display:grid;place-items:center;
+    font-family:Georgia,"Times New Roman",serif;font-size:15px;color:var(--green);
+    background:var(--green-soft);border:1px solid rgba(23,121,94,.24);
+    margin-top:3px;
+  }
+  h2{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.32;letter-spacing:-.015em;font-weight:720}
+  .sec-sub{margin:8px 0 0;color:var(--muted);font-size:15.5px;line-height:1.7}
+  h3{font-size:19px;line-height:1.45;margin:0 0 10px;letter-spacing:-.005em}
+  p{margin:0 0 14px}
+  p:last-child{margin-bottom:0}
+  .muted{color:var(--muted)}
+  .inline-link{color:var(--green);text-decoration:none;font-weight:650;border-bottom:1px solid rgba(23,121,94,.3)}
+  .inline-link:hover{border-bottom-color:var(--green)}
+  .small{font-size:13.5px;line-height:1.7}
+  strong{font-weight:650}
+  mark{
+    background:linear-gradient(180deg,transparent 58%,rgba(23,121,94,.16) 58%);
+    color:inherit;padding:0 2px;border-radius:2px;
+  }
+  em.rd{font-style:normal;color:var(--red);font-weight:650}
+  /* ---------- cards / grids ---------- */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;box-shadow:var(--shadow);
+  }
+  .card.compact{padding:18px 20px}
+  .card h3{margin-bottom:8px}
+  .card p{font-size:15.5px;color:var(--body)}
+  .tag{
+    display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--green);margin-bottom:9px;
+  }
+  .tag.red{color:var(--red)}
+  .tag.amber{color:var(--amber)}
+  .big-num{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:30px;line-height:1.15;color:var(--ink);letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;
+  }
+  .big-num small{font-size:14px;font-family:inherit;color:var(--muted);letter-spacing:0;margin-left:3px}
+  /* callouts */
+  .callout{
+    border-radius:14px;padding:16px 20px;margin:18px 0;
+    font-size:15px;line-height:1.7;color:#3f3e3a;
+    border:1px solid transparent;
+  }
+  .callout b{color:var(--ink)}
+  .callout.green{background:var(--green-soft);border-color:rgba(23,121,94,.18);border-left:4px solid var(--green)}
+  .callout.red{background:var(--red-soft);border-color:rgba(176,58,46,.16);border-left:4px solid var(--red)}
+  .callout.amber{background:var(--amber-soft);border-color:rgba(165,106,18,.16);border-left:4px solid var(--amber)}
+  .callout .k{font-weight:700;color:var(--ink)}
+  /* flow */
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:20px}
+  .flow .step{
+    font-size:12.5px;padding:7px 11px;border-radius:9px;
+    background:rgba(255,253,248,.85);border:1px solid var(--line);
+    color:#53514b;white-space:nowrap;
+  }
+  .flow .step.hot{background:var(--red-soft);border-color:rgba(176,58,46,.25);color:var(--red);font-weight:600}
+  .flow .arrow{color:#b3ac9c;font-size:13px}
+  /* chain */
+  .chain{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:14px}
+  .chain .pill{
+    font-size:12.5px;padding:6px 10px;border-radius:9px;
+    background:#f2efe6;border:1px solid var(--line);color:#53514b;
+  }
+  .chain .pill.primary{border-color:rgba(23,121,94,.3);color:var(--green);background:var(--green-soft)}
+  .chain .pill.hot{border-color:rgba(176,58,46,.35);color:var(--red);background:var(--red-soft);transition:background .2s}
+  .chain .arrow{color:#b3ac9c}
+  /* figure */
+  .figure{
+    background:#fffefa;border:1px solid var(--line);border-radius:20px;
+    padding:18px 18px 12px;box-shadow:var(--shadow);margin:18px 0;
+  }
+  .figure svg{display:block;width:100%;height:auto}
+  .figure svg text{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  }
+  .figcap{font-size:12.5px;line-height:1.65;color:var(--muted);margin:10px 4px 0}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .legend .dash{height:0;border-top:2px dashed currentColor;background:none;vertical-align:middle}
+  /* controls */
+  .case-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+  .case-tabs button{
+    appearance:none;border:1px solid var(--line);background:#fff;
+    border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;
+    color:#55534d;cursor:pointer;transition:background .18s,color .18s,border-color .18s;
+  }
+  .case-tabs button:hover{border-color:#b9b2a2}
+  .case-tabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .slider-row{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    margin:16px 0 0;font-size:13.5px;color:var(--muted);
+  }
+  .slider-row output{
+    font-family:var(--mono);font-size:12.5px;color:var(--ink);
+    background:#f2efe6;border-radius:7px;padding:3px 8px;min-width:44px;text-align:center;
+  }
+  input[type="range"]{
+    width:190px;accent-color:var(--green);cursor:pointer;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{
+    font-size:12.5px;padding:5px 10px;border-radius:999px;
+    background:#f1eee5;color:#5d5b54;font-variant-numeric:tabular-nums;
+  }
+  .chip b{color:var(--ink);font-weight:650}
+  .status{
+    margin-top:12px;font-size:14px;line-height:1.65;color:var(--body);
+    padding:10px 14px;border-radius:10px;background:#f7f4ec;border:1px solid var(--line);
+  }
+  .status b{color:var(--ink)}
+  /* merge animation */
+  .anim-wrap{margin:22px 0 26px;scroll-margin-top:72px}
+  .anim-toolbar{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    gap:12px;flex-wrap:wrap;margin-bottom:10px;
+  }
+  .anim-toolbar .case-tabs{margin:0}
+  .anim-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mini-btn{
+    appearance:none;border:1px solid var(--line-strong);background:#fff;
+    border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;
+    color:#55534d;cursor:pointer;transition:border-color .18s,background .18s,opacity .18s;
+  }
+  .mini-btn:hover{border-color:var(--ink)}
+  .mini-btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .mini-btn:disabled{opacity:.35;cursor:not-allowed}
+  .anim-step{
+    font-size:11.5px;color:var(--muted);min-width:104px;text-align:right;
+    font-variant-numeric:tabular-nums;
+  }
+  .anim-wrap .figure{margin:0}
+  .anim-dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+  .anim-dots button{
+    appearance:none;border:1px solid var(--line);background:#fff;
+    border-radius:999px;padding:5px 10px;font:inherit;font-size:11.5px;
+    color:#77746b;cursor:pointer;transition:background .18s,color .18s,border-color .18s;
+  }
+  .anim-dots button:hover{border-color:#b9b2a2}
+  .anim-dots button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .anim-note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+  /* char demo */
+  .match-line{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 10px;align-items:stretch}
+  .char-card{
+    width:56px;height:78px;border:1px solid var(--line);border-radius:12px;
+    background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:2px;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s;
+    user-select:none;
+  }
+  .char-card .ch{font-size:26px;line-height:1;color:var(--ink)}
+  .char-card .tag-mini{font-size:9.5px;line-height:1.2;color:var(--muted);letter-spacing:.02em}
+  .char-card.cjk .tag-mini{color:var(--red)}
+  .char-card.robo .tag-mini{color:var(--green)}
+  .char-card.gap{width:24px;border:none;background:transparent;box-shadow:none}
+  .char-card.gap .ch{opacity:.25;font-size:18px}
+  .char-card.active{transform:translateY(-4px);box-shadow:0 8px 20px rgba(30,25,10,.09)}
+  .char-card.active.cjk{background:var(--red-soft);border-color:rgba(176,58,46,.45)}
+  .char-card.active.robo{background:var(--green-soft);border-color:rgba(23,121,94,.45)}
+  .demo-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+  .btn{
+    appearance:none;border:1px solid var(--ink);background:var(--ink);color:#fff;
+    border-radius:999px;padding:8px 16px;font:inherit;font-size:13.5px;
+    cursor:pointer;transition:opacity .18s,transform .18s;
+  }
+  .btn:hover{opacity:.85}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line-strong)}
+  .demo-status{font-size:13px;color:var(--muted);min-height:22px;flex:1 1 260px}
+  /* code */
+  pre{
+    margin:14px 0 0;background:#1d1e21;color:#e8e6df;border-radius:14px;
+    padding:18px 20px;overflow:auto;font-size:12.8px;line-height:1.7;
+    font-family:var(--mono);-webkit-overflow-scrolling:touch;
+  }
+  pre .c{color:#8fa49a}
+  pre .k{color:#e6b273}
+  pre .s{color:#a8c7a0}
+  pre .hl{color:#ff9a8a}
+  code.inline{
+    font-family:var(--mono);font-size:.88em;background:#ebe7dc;
+    padding:2px 6px;border-radius:6px;color:#37362f;
+  }
+  /* table */
+  .table-wrap{
+    overflow-x:auto;border:1px solid var(--line);border-radius:16px;
+    background:var(--paper);box-shadow:var(--shadow);margin-top:18px;
+  }
+  table{border-collapse:collapse;width:100%;font-size:14px;min-width:780px}
+  th,td{padding:14px 16px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{
+    font-size:11px;letter-spacing:.09em;text-transform:uppercase;
+    color:var(--muted);font-weight:700;background:#f8f5ed;white-space:nowrap;
+  }
+  tr:last-child td{border-bottom:0}
+  td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .badge{
+    display:inline-block;font-size:11px;font-weight:650;padding:2px 8px;
+    border-radius:999px;white-space:nowrap;
+  }
+  .badge.red{background:var(--red-soft);color:var(--red)}
+  .badge.amber{background:var(--amber-soft);color:var(--amber)}
+  .badge.green{background:var(--green-soft);color:var(--green)}
+  .bar{
+    display:block;height:14px;border-radius:7px;background:#ece8dd;
+    overflow:hidden;margin:6px 0 4px;min-width:140px;
+  }
+  .bar .fill{display:flex;height:100%;border-radius:7px;overflow:hidden}
+  .bar .a{background:#9cc9b9}
+  .bar .d{background:#e0a89f}
+  .bar-num{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  /* timeline */
+  .timeline{display:grid;gap:14px;margin-top:18px}
+  .tl-item{display:grid;grid-template-columns:130px 1fr;gap:18px;align-items:start}
+  .tl-when{
+    font-family:Georgia,"Times New Roman",serif;font-size:17px;color:var(--muted);
+    line-height:1.4;padding-top:3px;
+  }
+  .tl-when small{display:block;font-family:inherit;font-size:11px;letter-spacing:.06em;color:#a39c8d;text-transform:uppercase}
+  .tl-card{
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:0 1px 2px rgba(30,25,10,.03);
+  }
+  .tl-card h3{font-size:16px;margin-bottom:6px}
+  .tl-card p{font-size:14px;color:var(--body);margin-bottom:8px}
+  /* tree */
+  .tree{display:grid;gap:10px;margin-top:18px}
+  .tree-node{
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:14px 18px;box-shadow:0 1px 2px rgba(30,25,10,.03);
+  }
+  .tree-node.question{border-left:4px solid var(--amber);background:var(--amber-soft)}
+  .tree-node.answer-good{border-left:4px solid var(--green);background:var(--green-soft)}
+  .tree-node.answer-warn{border-left:4px solid var(--red);background:var(--red-soft)}
+  .tree-node strong{display:block;font-size:15.5px;margin-bottom:3px}
+  .tree-node span{font-size:13.5px;color:#55534d;line-height:1.6}
+  .tree-arrow{text-align:center;color:#b3ac9c;font-size:14px;line-height:1}
+  .tree-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  /* checklist */
+  .checklist{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+  .checklist li{
+    position:relative;padding:12px 16px 12px 44px;background:var(--paper);
+    border:1px solid var(--line);border-radius:12px;font-size:14.5px;color:var(--body);
+  }
+  .checklist li::before{
+    content:"✓";position:absolute;left:15px;top:11px;width:20px;height:20px;
+    border-radius:50%;background:var(--green-soft);color:var(--green);
+    font-size:12px;font-weight:800;display:grid;place-items:center;
+  }
+  .checklist li b{color:var(--ink)}
+  /* faq */
+  details{
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:0 20px;margin-bottom:10px;box-shadow:0 1px 2px rgba(30,25,10,.03);
+  }
+  summary{
+    cursor:pointer;padding:16px 0;font-weight:650;font-size:15.5px;
+    list-style:none;display:flex;justify-content:space-between;gap:20px;align-items:center;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";font-weight:400;color:var(--muted);font-size:20px;line-height:1;flex:0 0 auto}
+  details[open] summary::after{content:"–"}
+  details[open] summary{padding-bottom:8px}
+  .faq-body{padding:0 0 18px;color:var(--body);font-size:15px;line-height:1.75}
+  .faq-body p{margin:0 0 8px}
+  .faq-body p:last-child{margin-bottom:0}
+  /* evidence */
+  .source-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .source{
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;
+  }
+  .source .label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+  .source p{font-size:13.5px;line-height:1.7;color:var(--body);margin:0}
+  .source code{font-family:var(--mono);font-size:12px;color:#3f3e3a}
+  .edge-list{display:grid;gap:8px;margin-top:14px}
+  .edge{
+    display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--body);
+    padding:10px 14px;border:1px dashed var(--line-strong);border-radius:10px;background:rgba(255,253,248,.55);
+  }
+  .edge b{color:var(--ink);flex:0 0 auto}
+  /* footer */
+  footer{
+    margin-top:60px;padding:34px 0 50px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px;line-height:1.8;
+  }
+  footer strong{color:#55534d}
+  .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  /* responsive */
+  @media (max-width:900px){
+    .grid-4{grid-template-columns:1fr 1fr}
+    .grid-3{grid-template-columns:1fr}
+    .hero-grid{grid-template-columns:1fr;gap:30px}
+    .hero-visual{max-width:460px;margin:0 auto}
+    .tl-item{grid-template-columns:1fr;gap:6px}
+    .tl-when{padding-top:0}
+  }
+  @media (max-width:720px){
+    .wrap{padding:0 20px}
+    .toc-inner{padding:8px 20px}
+    .grid-2{grid-template-columns:1fr}
+    .grid-4{grid-template-columns:1fr}
+    .source-grid{grid-template-columns:1fr}
+    .tree-split{grid-template-columns:1fr}
+    .hero{padding:52px 0 24px}
+    section{padding-top:48px;margin-top:40px}
+    h1{font-size:clamp(30px,8vw,40px)}
+    .sec-head{gap:12px}
+    .sec-num{width:34px;height:34px;font-size:13px}
+    body{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important;animation:none!important}
+  }
+  @media print{
+    body{background:#fff}
+    .toc,.progress{display:none}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Android Text 布局原理 · CJK Fallback</div>
+        <h1>中文单行文字<br><em>为什么会被“顶”高</em></h1>
+        <p class="lede">从 <code class="inline">fonts.xml</code> 字体回退链讲到 <code class="inline">FontMetrics</code> 五线谱与 <code class="inline">BoringLayout</code> 行盒度量：拆解 Android 13+ 上中文单行偏移的底层机理，以及原生与跨端工程如何落地适配。</p>
+        <div class="meta">
+          <span>FontMetrics 五线谱</span>
+          <span>CJK Fallback</span>
+          <span>Android 13–16 真机实测</span>
+          <span>阅读约 12 分钟</span>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <svg viewBox="0 0 360 268" role="img" aria-label="三星场景下文字被行盒顶高的示意">
+          <defs>
+            <pattern id="heroHatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(176,58,46,.34)" stroke-width="2"/>
+            </pattern>
+          </defs>
+          <rect x="42" y="26" width="276" height="216" rx="14" fill="#fffdf8" stroke="#d8d2c4"/>
+          <line x1="42" y1="134" x2="318" y2="134" stroke="#b9b2a2" stroke-dasharray="4 5"/>
+          <text x="50" y="128" font-size="9.5" fill="#9b9484">容器中心</text>
+          <rect x="96" y="72" width="168" height="96" fill="rgba(176,58,46,.06)" stroke="#b03a2e" stroke-width="1.2"/>
+          <rect x="96" y="142" width="168" height="26" fill="url(#heroHatch)"/>
+          <line x1="84" y1="126.5" x2="276" y2="126.5" stroke="#d64545" stroke-width="1.4"/>
+          <text x="180" y="126.5" text-anchor="middle" font-size="40" fill="#17181a">商品详情</text>
+          <line x1="316" y1="72" x2="316" y2="168" stroke="#b03a2e" stroke-width="1"/>
+          <line x1="311" y1="72" x2="321" y2="72" stroke="#b03a2e" stroke-width="1"/>
+          <line x1="311" y1="168" x2="321" y2="168" stroke="#b03a2e" stroke-width="1"/>
+          <text x="326" y="123" font-size="9.5" fill="#b03a2e" transform="rotate(90 326 123)" text-anchor="middle">行盒 28.7dp</text>
+          <text x="180" y="186" text-anchor="middle" font-size="10" fill="#b03a2e">多出的 7.6dp 全在基线下方</text>
+          <text x="180" y="204" text-anchor="middle" font-size="10" fill="#6f6c63">字形中心比容器中心高约 4.4dp</text>
+          <text x="180" y="226" text-anchor="middle" font-size="9.5" fill="#9b9484">三星 One UI · 18sp · 示意</text>
+        </svg>
+        <p class="cap">同一行中文，框变高了，字却没变——于是它在框里显得偏上。</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="目录">
+  <div class="toc-inner">
+    <a href="#s1">30 秒版</a>
+    <a href="#s2">字体备胎</a>
+    <a href="#s3">五线谱</a>
+    <a href="#s4">量谁的尺子</a>
+    <a href="#s5">为什么偏上</a>
+    <a href="#s6">品牌地图</a>
+    <a href="#s7">Android 13 演进与案例</a>
+    <a href="#s8">新 App 怎么玩</a>
+    <a href="#s9">FAQ</a>
+    <a href="#s10">证据与边界</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- 01 -->
+  <section id="s1">
+    <div class="sec-head">
+      <div class="sec-num">01</div>
+      <div>
+        <h2>30 秒版：四个事实</h2>
+        <p class="sec-sub">先把结论摆出来，后面再一层层拆。</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag">1 · 借字</span>
+        <h3>主字体里没有汉字，系统去中文字库借</h3>
+        <p>Android 的主字体 Roboto 只装拉丁字母和数字。遇到汉字，排版引擎会顺着 <code class="inline">/system/etc/fonts.xml</code> 的字体链往下找，借用中文字库的字形。这个过程叫 <b>CJK Fallback</b>。中文 App 的几乎每一行都在发生。</p>
+      </div>
+      <div class="card">
+        <span class="tag red">2 · 量框</span>
+        <h3>借字时，备用字体的上下边界也被并进行高</h3>
+        <p>行盒必须装下这一行里所有字形，所以引擎会取两套字体的 <b>ascent 最小、descent 最大</b>。问题不在借字形，而在“量框”时把备胎字体的度量也算了进来。</p>
+        <p class="small" style="margin-top:10px"><a class="inline-link" href="#mergeAnim">→ 看「两把尺子合并」动画</a></p>
+      </div>
+      <div class="card">
+        <span class="tag red">3 · 偏上</span>
+        <h3>多出来的空间全在基线下方，单行排版不平分</h3>
+        <p>Android 的 <code class="inline">BoringLayout</code> 把基线固定在距框顶 <code class="inline">ascent</code> 的位置，多出来的 descent 全加在下面。CSS 的 half-leading（上下各分一半）在这里不存在。</p>
+      </div>
+      <div class="card">
+        <span class="tag amber">4 · 闸门</span>
+        <h3>Android 13 起，单行排版默认开始合并 Fallback 行距</h3>
+        <p>AOSP 原生 <code class="inline">TextView</code> 在 <code class="inline">targetSdkVersion &gt;= 33</code> 时为单行 <code class="inline">BoringLayout</code> 打开 <code class="inline">useFallbackLineSpacing</code>；部分跨端框架（如 RN 0.84）则直接按设备系统版本 <code class="inline">SDK_INT &gt;= 33</code> 开启，导致老 targetSdk 工程也会提前触发。</p>
+      </div>
+    </div>
+
+    <div class="flow" aria-label="问题链路">
+      <span class="step">主字体缺字</span><span class="arrow">→</span>
+      <span class="step">回退借字形</span><span class="arrow">→</span>
+      <span class="step">合并备用字体度量</span><span class="arrow">→</span>
+      <span class="step hot">行盒单侧变高</span><span class="arrow">→</span>
+      <span class="step hot">字形在框内偏上</span><span class="arrow">→</span>
+      <span class="step">flex 居中失准</span>
+    </div>
+
+    <div class="callout green">
+      <span class="k">一句话记住：</span>回退决定“用谁的字形”，fallback line spacing 决定“用谁的尺子”。这次出问题的是后者。
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section id="s2">
+    <div class="sec-head">
+      <div class="sec-num">02</div>
+      <div>
+        <h2>字体为什么需要“备胎”</h2>
+        <p class="sec-sub">一个文件装不下全世界的字，所以系统按语种排了一张字体链。</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <span class="tag">体积</span>
+        <h3>一个中文字库，是拉丁字体的 100 倍量级</h3>
+        <div class="grid-2" style="gap:12px;margin-top:14px">
+          <div>
+            <div class="big-num">几百<small>KB</small></div>
+            <p class="small muted" style="margin-top:4px">Roboto：拉丁字母、数字、常见西文标点，约 200–300 个字形。</p>
+          </div>
+          <div>
+            <div class="big-num">20–40<small>MB</small></div>
+            <p class="small muted" style="margin-top:4px">NotoSansCJK 一类字库：中日韩汉字两万多个，还要兼容假名、韩文、标点。</p>
+          </div>
+        </div>
+        <p class="small" style="margin-top:14px">把全世界的字塞进一个文件既臃肿又难维护，所以 Android 选择“主字体 + 按语种分装的回退链”。</p>
+      </div>
+
+      <div class="card">
+        <span class="tag">排班表</span>
+        <h3><code class="inline">fonts.xml</code> 是一条有顺序的链</h3>
+        <p>系统逐字去第 1 顺位找字形；找不到就顺着表往下借，找到谁就用谁画。</p>
+        <div class="chain" aria-label="字体回退链">
+          <span class="pill primary">① sans-serif · Roboto</span>
+          <span class="arrow">→</span>
+          <span class="pill">② 西里尔</span>
+          <span class="arrow">→</span>
+          <span class="pill">③ 希腊 / 阿拉伯 / 泰文…</span>
+          <span class="arrow">→</span>
+          <span class="pill hot" id="notoPill">Ⓝ NotoSansCJK / 厂商中文字库</span>
+        </div>
+        <p class="small muted" style="margin-top:14px">不同 ROM 的链不一样：三星、Pixel 的中文排在后面；小米、vivo 干脆把第 1 顺位换成了自带汉字的字体。</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <span class="tag">逐字匹配</span>
+      <h3>“商品详情 100元”是怎么被拆给两个字体画的</h3>
+      <p class="small muted">点“播放匹配”，看每个字命中了谁。回退本身完全正常，中文 App 每天都在这么干。</p>
+      <div class="match-line" id="matchLine" aria-label="逐字字体匹配演示"></div>
+      <div class="demo-bar">
+        <button class="btn" id="playMatch" type="button">▶ 播放匹配</button>
+        <span class="demo-status" id="matchStatus">数字归 Roboto，汉字归中文字库——它们在同一行里，但来自两个字体。</span>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <span class="k">注意术语：</span>CJK Fallback <b>不是一个字体文件</b>，也不是 Android 专有机制。它就是“缺字时按顺序借”的过程，CJK 只是说明借的是中日韩字库。
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section id="s3">
+    <div class="sec-head">
+      <div class="sec-num">03</div>
+      <div>
+        <h2>行高不是量出来的，是字体“声明”的</h2>
+        <p class="sec-sub">五条线：baseline / ascent / descent / top / bottom。</p>
+      </div>
+    </div>
+
+    <p>Android 不是量“这个字画出来有多高”，而是读字体文件头部的全局度量表（<code class="inline">hhea</code> / <code class="inline">OS/2</code>）。字体设计师在里面声明四件事：我往上最多伸多少、往下最多伸多少、极端情况的上边界和下边界。</p>
+    <p>这些是<b>对文件里所有字符一视同仁的声明</b>，不会因为“这个字实际只有 15dp 高”就自动变小。排版引擎以 baseline 为原点：字坐在基线上，baseline 以上叫 ascent，以下叫 descent。</p>
+
+    <figure class="figure">
+      <svg viewBox="0 0 760 300" role="img" aria-label="Android FontMetrics 五线谱示意">
+        <defs>
+          <pattern id="padHatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(142,107,176,.30)" stroke-width="1.5"/>
+          </pattern>
+        </defs>
+        <rect x="120" y="40" width="480" height="220" fill="rgba(255,255,255,.4)" stroke="#d8d2c4" stroke-width="1"/>
+        <rect x="120" y="40" width="480" height="30" fill="url(#padHatch)"/>
+        <rect x="120" y="236" width="480" height="24" fill="url(#padHatch)"/>
+        <line x1="84" y1="40" x2="640" y2="40" stroke="#8e6bb0" stroke-width="1.2" stroke-dasharray="6 5"/>
+        <line x1="84" y1="70" x2="640" y2="70" stroke="#2f855a" stroke-width="1.4"/>
+        <line x1="84" y1="200" x2="640" y2="200" stroke="#d64545" stroke-width="1.6"/>
+        <line x1="84" y1="236" x2="640" y2="236" stroke="#2b6cb0" stroke-width="1.4"/>
+        <line x1="84" y1="260" x2="640" y2="260" stroke="#c47a1e" stroke-width="1.2" stroke-dasharray="6 5"/>
+        <rect x="188" y="160" width="224" height="45" fill="none" stroke="#8a7f6a" stroke-width="1" stroke-dasharray="4 4"/>
+        <text x="300" y="200" text-anchor="middle" font-size="52" fill="#17181a">商品详情</text>
+        <text x="530" y="200" font-size="52" fill="#17181a">g</text>
+        <text x="650" y="44" font-size="12" fill="#8e6bb0">Top</text>
+        <text x="650" y="74" font-size="12" fill="#2f855a">Ascent</text>
+        <text x="650" y="204" font-size="12" fill="#d64545">Baseline</text>
+        <text x="650" y="240" font-size="12" fill="#2b6cb0">Descent</text>
+        <text x="650" y="264" font-size="12" fill="#c47a1e">Bottom</text>
+        <text x="128" y="60" font-size="10" fill="#8e6bb0">FontPadding（仅 includeFontPadding = true 计入）</text>
+        <text x="128" y="252" font-size="10" fill="#8e6bb0">FontPadding</text>
+        <text x="188" y="154" font-size="10.5" fill="#8a7f6a">汉字实际着墨范围</text>
+        <text x="540" y="230" font-size="10.5" fill="#2b6cb0">g / y / p 的下伸余量</text>
+        <text x="300" y="286" text-anchor="middle" font-size="10.5" fill="#77746b">Top～Ascent、Descent～Bottom 之间的额外空间，就是 Android 的 FontPadding</text>
+      </svg>
+      <figcaption class="figcap">图 1：五线谱。源码里 ascent 是负数（以 baseline 为 0，往上为负），这里按绝对值讲。单行行盒高度 = ascent + descent（<code class="inline">includeFontPadding = false</code>），基线距框顶 = ascent。</figcaption>
+    </figure>
+
+    <div class="grid-3">
+      <div class="card compact">
+        <span class="tag">事实 1</span>
+        <h3>度量是“声明”，不是“测量”</h3>
+        <p class="small">字体文件不会为每个字单独报高度；它只声明一套全局边界。所以“字实际多高”和“行盒多高”从一开始就是两件事。</p>
+      </div>
+      <div class="card compact">
+        <span class="tag">事实 2</span>
+        <h3>汉字没有下伸笔画</h3>
+        <p class="small">西文的 g / y / p 要伸到基线下面，descent 必须留够。汉字是方块字，字底几乎贴着基线——descent 那段空间对纯中文来说天生是空的。</p>
+      </div>
+      <div class="card compact">
+        <span class="tag">事实 3</span>
+        <h3>FontPadding 只管上下两段</h3>
+        <p class="small"><code class="inline">includeFontPadding</code> 决定是否把 Top～Ascent、Descent～Bottom 也算进框高，但它不改变 ascent / descent 本身的不对称。</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:26px">Android 文本排版的五条基准线（<code class="inline">Paint.FontMetrics</code>）与两个核心开关</h3>
+    <div class="table-wrap" style="margin-top:12px">
+      <table>
+        <thead>
+          <tr>
+            <th>基准线 / 开关</th>
+            <th>坐标正负（以 Baseline = 0 为原点）</th>
+            <th>物理含义与在 <code class="inline">BoringLayout</code> 中的作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b><code class="inline">Baseline</code>（红线）</b></td>
+            <td class="num"><code class="inline">0</code></td>
+            <td>文字排版的绝对基准线。西文字母主体（如 <code class="inline">M</code>、<code class="inline">x</code>、<code class="inline">1</code>）直接坐在基线上；汉字字形约 88% 在基线上方、约 12% 略微下沉越过基线。在单行 <code class="inline">BoringLayout</code> 中，<b>基线距 View 顶边的距离恒等于 <code class="inline">-ascent</code>（或 <code class="inline">-top</code>）</b>。</td>
+          </tr>
+          <tr>
+            <td><b><code class="inline">Ascent</code>（绿线）</b></td>
+            <td class="num">负数<br><span class="small muted">如 18sp Roboto 为 <code class="inline">-16.70dp</code></span></td>
+            <td>字体设计的单行正常上边界（推荐最高字形顶部）。</td>
+          </tr>
+          <tr>
+            <td><b><code class="inline">Descent</code>（蓝线）</b></td>
+            <td class="num">正数<br><span class="small muted">如 18sp Roboto 为 <code class="inline">+4.39dp</code></span></td>
+            <td>字体设计的单行正常下边界（供西文 <code class="inline">g / y / p / q / j</code> 的下延笔画伸展）。<b>若某字体将 <code class="inline">descent</code> 设得过大，由于汉字没有下延笔画，<code class="inline">Baseline</code> 到 <code class="inline">Descent</code> 之间就会变成纯空白。</b></td>
+          </tr>
+          <tr>
+            <td><b><code class="inline">Top</code>（紫线） / <code class="inline">Bottom</code>（橙线）</b></td>
+            <td class="num"><code class="inline">top &lt; ascent &lt; 0</code><br><code class="inline">bottom &gt; descent &gt; 0</code></td>
+            <td>字体中极端超高 / 超低符号（如多层重音符号）的极限安全边界。<code class="inline">Top～Ascent</code> 与 <code class="inline">Descent～Bottom</code> 之间的额外空间即为 Android 的 <b>FontPadding</b>。</td>
+          </tr>
+          <tr>
+            <td><b>开关 ①：<code class="inline">includeFontPadding</code></b></td>
+            <td class="num">布尔值<br><span class="small muted">常设为 <code class="inline">false</code></span></td>
+            <td>
+              · <code class="inline">true</code>：行盒高度 = <code class="inline">bottom - top</code>（包含紫～绿、蓝～橙两段 FontPadding）；<br>
+              · <code class="inline">false</code>：行盒高度 = <code class="inline">descent - ascent</code>（仅取绿线到蓝线的高度，裁掉上下 FontPadding）。
+            </td>
+          </tr>
+          <tr>
+            <td><b>开关 ②：<code class="inline">useFallbackLineSpacing</code></b></td>
+            <td class="num">布尔值<br><span class="small muted">本次问题核心</span></td>
+            <td>
+              · <code class="inline">false</code>：五线坐标只取第 1 顺位主字体（<code class="inline">Roboto</code>）的度量；<br>
+              · <code class="inline">true</code>：当字符触发字体回退（Fallback）时，把回退字体的五线与主字体取外包极值（<code class="inline">ascent = min(...)</code>，<code class="inline">descent = max(...)</code>），<b>哪怕 <code class="inline">includeFontPadding = false</code>，只要回退字体的 <code class="inline">descent</code>（蓝线）极大，行盒底部照样被大幅撑开</b>。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section id="s4">
+    <div class="sec-head">
+      <div class="sec-num">04</div>
+      <div>
+        <h2>回退发生时，量谁的尺子？</h2>
+        <p class="sec-sub">行盒要装下所有字形，所以引擎把两套字体的上下边界取并集。</p>
+      </div>
+    </div>
+
+    <p>一行里同时出现 Roboto 和中文字库时，引擎不会“只按主字体量”。为了保证这行里所有字形都不被裁掉，它会这样算：</p>
+
+    <div class="card compact" style="margin:16px 0">
+      <pre style="margin:0"><span class="c">// 一行里实际用到的所有字体</span>
+ascent  = min(主字体.ascent,  回退字体.ascent)   <span class="c">// 往上取最远的</span>
+descent = max(主字体.descent, 回退字体.descent)  <span class="c">// 往下取最深的</span>
+
+行盒高度 = -ascent + descent
+基线距框顶 = -ascent</pre>
+    </div>
+
+    <p>注意：这<b>不是把字画大了</b>，只是把框的边界往外扩。如果回退字体的上下边界和主字体差不多，扩一点无所谓；如果它单侧特别深，框就会单侧膨胀。</p>
+
+    <h3 style="margin-top:26px">动画：两把尺子，怎么合成一个行盒</h3>
+    <div class="anim-wrap" id="mergeAnim">
+      <div class="anim-toolbar">
+        <div class="case-tabs" role="group" aria-label="选择动画场景">
+          <button class="anim-case-btn" data-anim-case="samsung" type="button" aria-pressed="true">三星 One UI</button>
+          <button class="anim-case-btn" data-anim-case="pixel" type="button" aria-pressed="false">Pixel / 类原生</button>
+        </div>
+        <div class="anim-controls">
+          <button class="mini-btn" id="animPrev" type="button">上一步</button>
+          <button class="mini-btn primary" id="animPlay" type="button">▶ 播放</button>
+          <button class="mini-btn" id="animNext" type="button">下一步</button>
+          <span class="anim-step" id="animStepLabel">准备</span>
+        </div>
+      </div>
+      <div class="figure">
+        <div id="animFig"></div>
+        <div class="status" id="animStatus">先看这一行：<b>商品详情 100元</b>。汉字和数字在同一行里，但来自两个字体。</div>
+        <figcaption class="figcap" id="animCaption">动画：虚线是两套字体各自的度量，实线是最终行盒，斜线是多出来的空间。三星主字体 16.0 / 4.4；Roboto 主字体基准是 16.7 / 4.4，所以相对 Roboto 基准的净增是 7.6dp。</figcaption>
+      </div>
+      <div class="anim-dots" id="animDots" role="group" aria-label="动画步骤">
+        <button data-step="1" type="button" aria-pressed="false">1 借字</button>
+        <button data-step="2" type="button" aria-pressed="false">2 主字体尺子</button>
+        <button data-step="3" type="button" aria-pressed="false">3 回退字体尺子</button>
+        <button data-step="4" type="button" aria-pressed="false">4 合并行盒</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:30px">自己拖一拖：三种口径下的行盒</h3>
+    <div class="case-tabs" role="group" aria-label="选择设备场景">
+      <button class="case-btn" data-case="fixed" type="button" aria-pressed="false">仅主字体（Roboto 基准）</button>
+      <button class="case-btn" data-case="samsung" type="button" aria-pressed="true">三星 One UI</button>
+      <button class="case-btn" data-case="pixel" type="button" aria-pressed="false">Pixel / 类原生</button>
+    </div>
+
+    <figure class="figure">
+      <div id="metricsFig"></div>
+      <div class="chips" id="metricChips"></div>
+      <div class="status" id="caseStatus"></div>
+      <div class="slider-row">
+        <label for="spRange">字号</label>
+        <input id="spRange" type="range" min="14" max="24" step="1" value="18" aria-label="字号">
+        <output id="spOut">18sp</output>
+        <span style="flex:1 1 auto"></span>
+        <span class="small muted">fontScale = 1，sp 与 dp 1:1</span>
+      </div>
+      <figcaption class="figcap">图 2：同一行中文，在三种度量口径下的行盒。绿色虚线是仅主字体（Roboto）的行盒；斜线区域是合并回退字体度量后多出来（或顶出去）的部分。真机实测口径为 18sp，拖动滑块按比例缩放。</figcaption>
+      <div class="legend">
+        <span><i style="background:#2f855a"></i>Ascent（框顶）</span>
+        <span><i style="background:#d64545"></i>Baseline</span>
+        <span><i style="background:#2b6cb0"></i>Descent（框底）</span>
+        <span><i class="dash" style="color:#8a7f6a"></i>汉字字形范围</span>
+        <span><i class="dash" style="color:#17795e"></i>Roboto 主字体行盒</span>
+      </div>
+    </figure>
+
+    <div class="callout red">
+      <span class="k">三星的账（18sp）：</span>主字体 ascent ≈ 16.0dp，CJK fallback 的 descent ≈ 12.7dp；行盒从 21.1dp 涨到 28.7dp，净增 7.6dp，几乎全在基线下方。顶部反而比 Roboto 少了 0.7dp，所以是“净增 7.6”。
+    </div>
+
+    <div class="callout amber">
+      <span class="k">Pixel 的账（18sp）：</span>Noto CJK 的 ascent 更高（20.9dp），descent 只是略深（5.2dp）；行盒 26.1dp，净增 5.0dp。多出来的 4.2dp 在顶部，所以居中容器里的字看起来<b>偏下</b> 1.7～2.0dp。
+    </div>
+
+    <p class="small muted">回退是否出问题，取决于备用字体的上下边界是否和主字体对称。vivo 的主字体本身含汉字，根本不触发跨字体回退——这是后话。</p>
+  </section>
+
+  <!-- 05 -->
+  <section id="s5">
+    <div class="sec-head">
+      <div class="sec-num">05</div>
+      <div>
+        <h2>为什么看起来是“偏上”，而不只是“变高”</h2>
+        <p class="sec-sub">BoringLayout 只把框往下长，不把多出来的空间上下平分。</p>
+      </div>
+    </div>
+
+    <p>满足 boring 条件的单行文本走 <code class="inline">BoringLayout</code>（未设 lineHeight、未超宽省略号）。在 <code class="inline">includeFontPadding = false</code> 时，它只做两件事：框高 = ascent + descent；基线距框顶 = ascent。</p>
+    <p>所以多出来的 descent <b>全部加在基线下面</b>，基线以上的位置一点没变。字在框里的相对位置，就往上跑了。</p>
+    <p>而 Flexbox 的 <code class="inline">alignItems: 'center'</code> 居中的是<b>行盒的几何中心</b>，不是字形的视觉中心。框下半截空出一大块，字自然看起来比左边的图标高。</p>
+
+    <div class="case-tabs" role="group" aria-label="选择设备场景（容器对齐）">
+      <button class="case-btn" data-case="fixed" type="button" aria-pressed="false">仅主字体（Roboto 基准）</button>
+      <button class="case-btn" data-case="samsung" type="button" aria-pressed="true">三星 One UI</button>
+      <button class="case-btn" data-case="pixel" type="button" aria-pressed="false">Pixel / 类原生</button>
+    </div>
+
+    <figure class="figure">
+      <div id="containerFig"></div>
+      <div class="status" id="containerStatus"></div>
+      <figcaption class="figcap">图 3：44dp 高的行容器（左图标 + 右文字，flex 居中）。灰色虚线是容器中心，彩色虚线是字形中心。字号跟随上方滑块：<b id="spEcho">18sp</b>。</figcaption>
+    </figure>
+
+    <div class="grid-3">
+      <div class="card compact">
+        <span class="tag">机制 1</span>
+        <h3>基线位置是固定的</h3>
+        <p class="small">基线 = 框顶 + ascent。descent 变深只会把框底往下推，基线以上的字不会跟着下移。</p>
+      </div>
+      <div class="card compact">
+        <span class="tag">机制 2</span>
+        <h3>没有 half-leading</h3>
+        <p class="small">CSS 会把多出来的行距上下各分一半；Android 的 BoringLayout 不分，全部堆在单侧。这是“Web 上不会这么歪”的根本原因。</p>
+      </div>
+      <div class="card compact">
+        <span class="tag">机制 3</span>
+        <h3>flex 居中的是盒子</h3>
+        <p class="small">居中对齐的是“Text 行盒”与“图标框”的几何中心。前提是字在行盒里也对称——这个前提在合并 fallback 度量后不成立了。</p>
+      </div>
+    </div>
+
+    <div class="callout green">
+      <span class="k">底边锚定也会歪：</span>像导航栏标题用 <code class="inline">bottom: 7 + marginBottom: 6</code> 把底边钉死，框往下长，字就往上跑——和 flex 居中是同一个几何后果。
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section id="s6">
+    <div class="sec-head">
+      <div class="sec-num">06</div>
+      <div>
+        <h2>品牌地图：为什么三星最惨，小米没事</h2>
+        <p class="sec-sub">关键不在 Android 版本，而在第一顺位主字体里有没有汉字。</p>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ROM / 设备</th>
+            <th>第一顺位主字体</th>
+            <th>是否跨字体回退</th>
+            <th>18sp 行盒（实测）</th>
+            <th>开启 Fallback 行距后表现</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>三星 One UI</b><br><span class="small muted">S23 / S24 / S25、Z Fold 等</span></td>
+            <td>纯拉丁字体<br><span class="small muted">主字体不含汉字</span></td>
+            <td><span class="badge red">是</span><br><span class="small muted">→ 自家 CJK 字库</span></td>
+            <td class="num">
+              <span class="bar" aria-hidden="true"><span class="fill" style="width:100%"><span class="a" style="flex:16"></span><span class="d" style="flex:12.7"></span></span></span>
+              <span class="bar-num">28.70dp（+7.61）</span>
+            </td>
+            <td><span class="badge red">重灾区</span><br><span class="small">字形偏上约 4.4dp，导航栏 / Tab / 按钮普遍偏 5–8dp，容器被撑高 8–10dp。</span></td>
+          </tr>
+          <tr>
+            <td><b>Google / Pixel / 类原生</b><br><span class="small muted">Pixel、Sony、Moto 等</span></td>
+            <td>Roboto<br><span class="small muted">纯拉丁</span></td>
+            <td><span class="badge amber">是</span><br><span class="small muted">→ Noto CJK</span></td>
+            <td class="num">
+              <span class="bar" aria-hidden="true"><span class="fill" style="width:90.8%"><span class="a" style="flex:20.88"></span><span class="d" style="flex:5.18"></span></span></span>
+              <span class="bar-num">26.06dp（+4.97）</span>
+            </td>
+            <td><span class="badge amber">温和</span><br><span class="small">行高膨胀约 5dp；顶部多 4.2dp，字形偏下约 1.7–2.0dp。</span></td>
+          </tr>
+          <tr>
+            <td><b>vivo OriginOS</b><br><span class="small muted">Android 16 实测</span></td>
+            <td>DroidSansFallbackBBK<br><span class="small muted">主字体自带汉字</span></td>
+            <td><span class="badge green">否</span><br><span class="small muted">第一顺位直接命中</span></td>
+            <td class="num">
+              <span class="bar" aria-hidden="true"><span class="fill" style="width:73.5%"><span class="a" style="flex:16.70"></span><span class="d" style="flex:4.39"></span></span></span>
+              <span class="bar-num">21.10dp（+0.01）</span>
+            </td>
+            <td><span class="badge green">不复现</span><br><span class="small">度量比例 0.928 / -0.244，与 Roboto 几乎 1:1 复刻。</span></td>
+          </tr>
+          <tr>
+            <td><b>小米 HyperOS / MIUI</b><br><span class="small muted">Android 13 实测</span></td>
+            <td>MiSansVF<br><span class="small muted">主字体自带汉字</span></td>
+            <td><span class="badge green">否</span><br><span class="small muted">不触发跨字体回退</span></td>
+            <td class="num">
+              <span class="bar" aria-hidden="true"><span class="fill" style="width:83.2%"><span class="a" style="flex:18.79"></span><span class="d" style="flex:5.08"></span></span></span>
+              <span class="bar-num">23.87dp（主字体自身度量）</span>
+            </td>
+            <td><span class="badge green">不偏移</span><br><span class="small">23.87dp 是 MiSansVF 自身的度量，与是否开启 fallback line spacing 无关。</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small muted" style="margin-top:10px">华为、OPPO 属于同类“主字体自带汉字”的思路，暂未逐台取数，本页不填数字。条形长度按 28.7dp 为满格；上段 = ascent，下段 = descent。</p>
+
+    <div class="callout amber">
+      <span class="k">受影响组合：</span>主字体纯拉丁（三星 / Pixel 类原生）+ 设备 Android 13+ + 开关被打开。三个条件同时满足才复现。国产 ROM 默认字体下，第一条通常就不成立。
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section id="s7">
+    <div class="sec-head">
+      <div class="sec-num">07</div>
+      <div>
+        <h2>Android 13 行为演进与跨端实战案例</h2>
+        <p class="sec-sub">AOSP 用 targetSdk 做兼容性闸门；跨端框架为什么可能提前踩坑。</p>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-when"><small>Android 9 → 12</small>StaticLayout</div>
+        <div class="tl-card">
+          <h3>早期的分水岭：多行开，单行不开</h3>
+          <p>Android 9（API 28）起，<code class="inline">TextView</code> 在 <code class="inline">targetSdkVersion &gt;= 28</code> 时（通过 <code class="inline">STATICLAYOUT_FALLBACK_LINESPACING</code>）先对多行 <code class="inline">StaticLayout</code> 路径默认启用了 fallback line spacing（直接调用 <code class="inline">StaticLayout.Builder</code> 时默认仍为 <code class="inline">false</code>）；而单行 <code class="inline">BoringLayout</code> 一直保持 <code class="inline">useFallbackLineSpacing = false</code>，只采用主字体度量。</p>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-when"><small>Android 13+</small>AOSP TextView</div>
+        <div class="tl-card">
+          <h3>单行 BoringLayout 也开始合入 Fallback，但按 targetSdk 开闸</h3>
+          <p>Android 13（TIRAMISU）新增了 <code class="inline">BORINGLAYOUT_FALLBACK_LINESPACING</code>，通过 <code class="inline">@EnabledSince(targetSdkVersion = TIRAMISU)</code> 做兼容性门控：只有 App 主动将 <code class="inline">targetSdkVersion</code> 升到 33+ 才会生效，老 App 在新系统上维持旧行为。</p>
+          <pre><span class="c">// android/widget/TextView.java:539-541, 1670-1676</span>
+<span class="k">@EnabledSince</span>(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
+<span class="k">public static final long</span> BORINGLAYOUT_FALLBACK_LINESPACING = 210923482L;
+
+<span class="k">if</span> (CompatChanges.isChangeEnabled(BORINGLAYOUT_FALLBACK_LINESPACING)) {
+    mUseFallbackLineSpacing = FALLBACK_LINE_SPACING_ALL;
+} <span class="k">else if</span> (CompatChanges.isChangeEnabled(STATICLAYOUT_FALLBACK_LINESPACING)) {
+    mUseFallbackLineSpacing = FALLBACK_LINE_SPACING_STATIC_LAYOUT_ONLY;
+}</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="card compact">
+        <span class="tag amber">平台初衷</span>
+        <h3>AOSP 为什么要打开它？</h3>
+        <p class="small">泰文、缅甸文、藏文、阿拉伯文等语种的上下音标比拉丁主字体 <code class="inline">Roboto</code> 伸得高得多。单行只按 Roboto 量行高会被裁顶 / 裁底，且单行（BoringLayout）与多行（StaticLayout）行高不一致。Android 13 将单行与多行拉齐，本质上是为了多语种防裁切。</p>
+      </div>
+      <div class="card compact">
+        <span class="tag red">中文场景</span>
+        <h3>为什么在中文 UI 上反噬？</h3>
+        <p class="small">汉字没有下伸笔画，CJK 字库的 descent 留得再深也用不上；<code class="inline">BoringLayout</code> 又不做上下平分（无 half-leading）；存量中文 UI 往往按紧凑的 Roboto 度量调校。三个条件叠加，便成了“文字偏上、图标文字对不齐”。</p>
+      </div>
+    </div>
+
+    <div class="card compact" style="margin-top:18px">
+      <span class="tag red">实战案例 · 跨端框架</span>
+      <h3>为什么 React Native 0.84 会绕过 <code class="inline">targetSdk</code> 提前中招？</h3>
+      <p class="small">如果一个 App 的 <code class="inline">targetSdkVersion = 30</code>，按 AOSP 规则在 Android 13+ 上原生 <code class="inline">TextView</code> 不会触发偏移。但在 React Native 0.84（Fabric）中，<code class="inline">TextLayoutManager.isBoring</code> 没有判断 App 的 <code class="inline">targetSdkVersion</code>，而是直接按设备系统版本 <code class="inline">Build.VERSION.SDK_INT &gt;= 33</code> 硬编码传入 <code class="inline">useFallbackLineSpacing = true</code>（而旧版 RN 0.72.5 调用的是 2 参数重载，恒为 <code class="inline">false</code>）：</p>
+      <pre><span class="c">// React Native 0.84.1: TextLayoutManager.kt:1408-1415</span>
+<span class="k">private fun</span> isBoring(text: Spannable, paint: TextPaint): BoringLayout.Metrics? =
+  <span class="k">if</span> (Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.TIRAMISU) {
+    BoringLayout.isBoring(text, paint)
+  } <span class="k">else</span> {
+    BoringLayout.isBoring(text, paint, FIRSTSTRONG_LTR, <span class="hl">true</span>, null)
+  }</pre>
+      <p class="small muted" style="margin-top:10px">框架把平台原本交给 App <code class="inline">targetSdk</code> 的选择权换成了设备版本判断，导致存量页面在三星 One UI / Pixel 的 Android 13+ 机型上立即出现单行偏移与行盒膨胀。且 RN 0.84 的 <code class="inline">PreparedLayoutTextView</code> 继承自 <code class="inline">ViewGroup</code> 而非 <code class="inline">TextView</code>，无法通过 XML Theme 的 <code class="inline">android:fallbackLineSpacing</code> 关闭。</p>
+
+      <details style="margin-top:12px">
+        <summary>展开 RN 0.84 编译期字节码修复方案（AGP 8 <code class="inline">AsmClassVisitorFactory</code> + DEX 验证）</summary>
+        <div class="faq-body">
+          <p class="small">由于 React Native Android 依赖以预编译 AAR 引入，可通过 AGP 8 内置的 <code class="inline">AsmClassVisitorFactory</code> 在编译期将 <code class="inline">TextLayoutManager.isBoring</code> 内的单字节指令 <code class="inline">ICONST_1</code> 替换为等长 <code class="inline">ICONST_0</code>，无需额外插件、零栈帧变化：</p>
+          <pre style="margin-top:6px"><span class="c">// app/build.gradle</span>
+<span class="k">abstract class</span> TextLayoutManagerBoringVisitorFactory
+    <span class="k">implements</span> AsmClassVisitorFactory&lt;InstrumentationParameters.None&gt; {
+
+    <span class="k">@Override</span>
+    <span class="k">boolean</span> isInstrumentable(ClassData classData) {
+        <span class="k">return</span> classData.className == <span class="s">"com.facebook.react.views.text.TextLayoutManager"</span>
+    }
+
+    <span class="k">@Override</span>
+    ClassVisitor createClassVisitor(ClassContext classContext, ClassVisitor nextClassVisitor) {
+        <span class="k">return new</span> ClassVisitor(Opcodes.ASM9, nextClassVisitor) {
+            <span class="k">@Override</span>
+            MethodVisitor visitMethod(<span class="k">int</span> access, String name, String descriptor, String signature, String[] exceptions) {
+                MethodVisitor mv = <span class="k">super</span>.visitMethod(access, name, descriptor, signature, exceptions)
+                <span class="k">if</span> (name == <span class="s">"isBoring"</span> &amp;&amp;
+                    descriptor == <span class="s">"(Landroid/text/Spannable;Landroid/text/TextPaint;)Landroid/text/BoringLayout\$Metrics;"</span>) {
+                    <span class="k">return new</span> MethodVisitor(Opcodes.ASM9, mv) {
+                        <span class="k">@Override</span>
+                        <span class="k">void</span> visitInsn(<span class="k">int</span> opcode) {
+                            <span class="k">if</span> (opcode == Opcodes.ICONST_1) {
+                                <span class="k">super</span>.visitInsn(Opcodes.ICONST_0)
+                            } <span class="k">else</span> {
+                                <span class="k">super</span>.visitInsn(opcode)
+                            }
+                        }
+                    }
+                }
+                <span class="k">return</span> mv
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant -&gt;
+        variant.instrumentation.transformClassesWith(
+            TextLayoutManagerBoringVisitorFactory.<span class="k">class</span>,
+            InstrumentationScope.ALL
+        ) {}
+        variant.instrumentation.setAsmFramesComputationMode(
+            FramesComputationMode.COPY_FRAMES
+        )
+    }
+}</pre>
+          <p class="small muted" style="margin-top:10px">通过 <code class="inline">dexdump</code> 反编译产物确认第 4 个参数 <code class="inline">v2</code> 已从 <code class="inline">#int 1</code> 变为 <code class="inline">#int 0</code>：</p>
+          <pre><span class="c">// 反编译 DEX 产物</span>
+0011: sget-object v1, Landroid/text/TextDirectionHeuristics;.FIRSTSTRONG_LTR:Landroid/text/TextDirectionHeuristic;
+0013: const/4 v2, <span class="hl">#int 0</span>   <span class="c">// 原为 #int 1 (true)，已改为 0 (false)</span>
+0014: const/4 v3, #int 0
+0015: invoke-static {v0, v6, v1, v2, v3}, Landroid/text/BoringLayout;.isBoring:(...)</pre>
+        </div>
+      </details>
+
+      <details style="margin-top:8px">
+        <summary>展开关闭单行 <code class="inline">useFallbackLineSpacing</code> 的 6 维度副作用评估</summary>
+        <div class="faq-body">
+          <div class="table-wrap" style="margin-top:6px">
+            <table>
+              <thead>
+                <tr><th>评估维度</th><th>结论</th><th>说明与边界</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>1. 中英文 / 数字单行裁切</b></td>
+                  <td><span class="badge green">无副作用</span></td>
+                  <td>18sp 下 Roboto 的 <code class="inline">[-16.7dp, +4.4dp]</code>（总高 ~21.1dp）完全包裹约 15.4dp 的汉字字形，上下仍有约 3dp 余量。</td>
+                </tr>
+                <tr>
+                  <td><b>2. 国产 ROM（vivo / 小米等）</b></td>
+                  <td><span class="badge green">不受影响</span></td>
+                  <td>主字体自带汉字，不触发跨字体回退，开关为 <code class="inline">true</code> 或 <code class="inline">false</code> 时测量结果完全一致。</td>
+                </tr>
+                <tr>
+                  <td><b>3. 含 Emoji 单行文本</b></td>
+                  <td><span class="badge green">不受影响</span></td>
+                  <td>Emoji 为 UTF-16 surrogate pairs，在 <code class="inline">BoringLayout.hasAnyInterestingChars</code> 中直接返回 <code class="inline">null</code> 转走 <code class="inline">StaticLayout</code>，不受此开关影响。</td>
+                </tr>
+                <tr>
+                  <td><b>4. 泰文 / 缅甸文 / 藏文等超高脚本</b></td>
+                  <td><span class="badge amber">按业务取舍</span></td>
+                  <td><code class="inline">useFallbackLineSpacing = true</code> 保护的是上下音标远超 Roboto 的东南亚 / 南亚脚本；中文应用不涉及，国际化多语种应用需按需权衡。</td>
+                </tr>
+                <tr>
+                  <td><b>5. 编译耗时、栈帧与 R8 混淆</b></td>
+                  <td><span class="badge green">零额外开销</span></td>
+                  <td>仅放行 1 个类；单字节等长替换不改栈帧（<code class="inline">COPY_FRAMES</code>）；插桩发生在 R8 之前，不受混淆改名影响。</td>
+                </tr>
+                <tr>
+                  <td><b>6. 已知边界（<code class="inline">StaticLayout</code> 分支）</b></td>
+                  <td><span class="badge amber">需留意</span></td>
+                  <td>显式设 <code class="inline">lineHeight</code> 或超宽触发 <code class="inline">...</code> 省略号的单行会转走 <code class="inline">StaticLayout</code>；如需全场景统一，需同时处理 <code class="inline">StaticLayout</code> 的 <code class="inline">setUseLineSpacingFromFallbacks</code>。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 08 -->
+  <section id="s8">
+    <div class="sec-head">
+      <div class="sec-num">08</div>
+      <div>
+        <h2>全新 App 怎么玩</h2>
+        <p class="sec-sub">先选边，再选实现；不要赌平台默认值能同时满足所有语种。</p>
+      </div>
+    </div>
+
+    <p>平台默认值是一份“多语种通用”的取舍：保护泰文 / 缅甸文 / 藏文的音标不被裁，代价是中文场景下字形在行盒里不一定视觉居中。新 App 要做的不是抱怨这个取舍，而是<b>明确自己站在哪一边</b>。</p>
+
+    <div class="tree">
+      <div class="tree-node question">
+        <strong>你的 App 需要支持泰文 / 缅甸文 / 藏文这类“上下伸得比拉丁高”的文字吗？</strong>
+        <span>中文为主的应用，答案通常是不需要。</span>
+      </div>
+      <div class="tree-arrow">↓</div>
+      <div class="tree-split">
+        <div class="tree-node answer-good">
+          <strong>不需要 → 全局关闭 fallback line spacing</strong>
+          <span>与 Android 12 及以下单行行为对齐；中文视觉居中，行高紧凑。代价是这些语种的音标可能被裁——纯中文场景用不到。</span>
+        </div>
+        <div class="tree-node answer-warn">
+          <strong>需要 → 保留 true，但别用原始度量做视觉对齐</strong>
+          <span>用 Compose 的 <code class="inline">LineHeightStyle</code> 或 Flutter 的 <code class="inline">StrutStyle</code> 做重心分配；布局按行盒设计，不按字形视觉中心设计。</span>
+        </div>
+      </div>
+      <div class="tree-arrow">↓</div>
+      <div class="tree-node">
+        <strong>拿不准？先按“中文为主”关掉，国际化再开白名单</strong>
+        <span>排版开关是全局契约，不要留到每个页面各自调 margin 去补。</span>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:22px">
+      <table>
+        <thead>
+          <tr><th>技术栈</th><th>做法</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>原生 View</b></td>
+            <td>Theme 里 <code class="inline">android:fallbackLineSpacing = false</code>，或基类统一 <code class="inline">setFallbackLineSpacing(false)</code></td>
+            <td>国内中文 App 的标准解法；API 33+ 的 TextView 才认这个属性，低版本忽略。</td>
+          </tr>
+          <tr>
+            <td><b>Compose</b></td>
+            <td><code class="inline">LineHeightStyle(alignment = Center, trim = Both)</code> + <code class="inline">includeFontPadding = false</code></td>
+            <td>由框架重算 baseline 偏移，不再原样采用 BoringLayout 的原始 descent。比原生 View 更适合做“上下平分”。</td>
+          </tr>
+          <tr>
+            <td><b>React Native</b></td>
+            <td>构建期字节码插桩改 <code class="inline">TextLayoutManager.isBoring</code>（见第 07 节案例）</td>
+            <td>对存量页面零侵入，恢复与 Android 12 及以下一致的单行度量；JS 层目前没有暴露开关。</td>
+          </tr>
+          <tr>
+            <td><b>Flutter</b></td>
+            <td><code class="inline">StrutStyle(forceStrutHeight: true, leadingDistribution: even)</code></td>
+            <td>自绘引擎专属能力：把汉字锁进按字号比例算的虚拟 Strut 里居中，直接屏蔽 ROM 字体表的异常 descent。</td>
+          </tr>
+          <tr>
+            <td><b>WebView / H5</b></td>
+            <td>通常无需处理</td>
+            <td>浏览器有自己的排版与 half-leading。本次未在 WebView 上单独验证，不做跨端外推。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="margin-top:28px">落地检查清单</h3>
+    <ul class="checklist">
+      <li><b>显式设 lineHeight。</b>不要赌字体自然度量；但同时要知道，lineHeight 只改行距，不改原始 ascent / descent 的不对称。</li>
+      <li><b>图标和文字用固定高度容器对齐。</b>不要直接把 <code class="inline">alignItems: 'center'</code> 作用在 Text 的几何中心上，除非你验证过字形的视觉中心。</li>
+      <li><b>验证矩阵固定三台：</b>三星（重灾区）、Pixel（温和偏下）、小米或 vivo（对照组）。用 18sp「商品详情」+ 左图标 row 验证。</li>
+      <li><b>注意 StaticLayout 分支。</b>带 lineHeight 或超宽省略号的单行会转走 StaticLayout，那里也有 <code class="inline">setUseLineSpacingFromFallbacks(true)</code>。</li>
+      <li><b>国际化再评估。</b>关掉后泰 / 缅 / 藏音标可能被裁；如果后续要支持，再按 locale 开白名单或用框架层的重心分配。</li>
+    </ul>
+
+    <div class="callout amber">
+      <span class="k">存量升级和全新 App 的取舍不一样：</span>Android 9 起多行 <code class="inline">StaticLayout</code> 默认就已经是 <code class="inline">true</code>。因此存量项目升到 Android 13+ 时，只关单行 <code class="inline">BoringLayout</code> 就能恢复旧版对齐效果；全新 App 如果想让单行与多行彻底统一，可以把两个分支一并关掉。
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section id="s9">
+    <div class="sec-head">
+      <div class="sec-num">09</div>
+      <div>
+        <h2>常见误区 FAQ</h2>
+        <p class="sec-sub">几个看起来能救、实际救不了的办法。</p>
+      </div>
+    </div>
+
+    <details>
+      <summary>设置 lineHeight 不就能把文字压回中间吗？</summary>
+      <div class="faq-body">
+        <p>不行。设 lineHeight 会挂载 <code class="inline">CustomLineHeightSpan</code>，让文本转走 StaticLayout；但 StaticLayout 在分配行高之前，已经把 fallback 的超大 descent 写进度量了。Span 只是把差值上下各加一半，<b>原来 ascent / descent 的不对称原样保留</b>。</p>
+        <p>更糟的是：如果 lineHeight 设得比字形还紧凑，leading 变成负数，会直接砍小 ascent，汉字顶部被裁掉。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>那 textAlignVertical: 'center' 呢？</summary>
+      <div class="faq-body">
+        <p>它移动的是整个 layout 在 View 里的偏移，不改变 layout 内部的 baseline。自适应高度下 <code class="inline">boxHeight == layout.height</code>，偏移恒为 0，什么也没发生。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>把 targetSdk 卡在 32 以下，不就能绕开？</summary>
+      <div class="faq-body">
+        <p>长远看行不通。第一，各大应用商店对新 App 与更新版本的 <code class="inline">targetSdkVersion</code> 要求早已越过 33；第二，部分跨端框架（如 RN 0.84）根本不看 <code class="inline">targetSdk</code>，只看设备系统版本——卡 <code class="inline">targetSdk</code> 依然会触发。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>所以这是 Android 的 bug 吗？</summary>
+      <div class="faq-body">
+        <p>要分三层看。<b>平台层面</b>是有意取舍：保护东南亚文字的上下音标，AOSP 用 <code class="inline">targetSdk</code> 做兼容性闸门。<b>字体层面</b>，三星 CJK 字体把 <code class="inline">descent</code> 设得特别深，是视觉偏移的放大器。<b>框架层面</b>，如果跨端框架绕过 <code class="inline">targetSdk</code> 改按设备版本硬开，就会让老工程提前中招。三层拆开看，才能找到正确的适配落点。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>旧版本 Android 没做单行 Fallback 行距，说明旧版本一直有显示问题吗？</summary>
+      <div class="faq-body">
+        <p>对部分复杂脚本确实如此：在 Android 13 之前，泰文、缅甸文、藏文等带多层上下音标的文字，在单行 <code class="inline">BoringLayout</code> 里可能出现顶部或底部被裁切，且同一段字在 1 行与 2 行之间会出现行高跳变。</p>
+        <p>但对拉丁文和中文来说，旧版本并没有裁切问题——18sp 汉字着墨高约 15.4dp，完全落在 Roboto <code class="inline">[-16.7dp, +4.4dp]</code> 范围内且天然视觉居中。AOSP 出于向后兼容，先在 Android 9 对多行 <code class="inline">StaticLayout</code> 放开（<code class="inline">targetSdk &gt;= 28</code>），直到 Android 13 才扩展到单行 <code class="inline">BoringLayout</code>（<code class="inline">targetSdk &gt;= 33</code>）。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>为什么国产手机没事？</summary>
+      <div class="faq-body">
+        <p>小米、vivo 把第一顺位主字体换成了自带汉字的字体（MiSansVF、DroidSansFallbackBBK）。汉字在主字体里直接命中，不走跨字体回退，也就没有“别人的 descent 混进来”。它们本身的行盒度量也是按自己的字体调的，不是这次回归。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Emoji 会受影响吗？</summary>
+      <div class="faq-body">
+        <p>不会。Emoji 是 Unicode 辅助平面字符（UTF-16 surrogate pairs）。在 <code class="inline">BoringLayout.hasAnyInterestingChars</code> 里，遇到 surrogate 字符直接判定为非 boring，走 StaticLayout，本次修改完全不改变含 Emoji 文本的排版。</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>iOS / 鸿蒙有同样的问题吗？</summary>
+      <div class="faq-body">
+        <p>不在本次验证范围。iOS 和鸿蒙的文本栈、字体回退策略与 Android 不同，不做跨平台外推。真要在那些平台上判断，需要单独取真机数据和源码，不能拿这份 Android 结论直接套。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- 10 -->
+  <section id="s10">
+    <div class="sec-head">
+      <div class="sec-num">10</div>
+      <div>
+        <h2>证据与边界</h2>
+        <p class="sec-sub">哪些是实测，哪些是源码引用，哪些还没验证。</p>
+      </div>
+    </div>
+
+    <div class="source-grid">
+      <div class="source">
+        <div class="label">数据来源</div>
+        <p>真机提取：多台设备的 <code>/system/etc/fonts.xml</code> 与字体二进制的 <code>head</code> / <code>hhea</code> 表；统一 18sp、fontScale = 1，实测涵盖三星、Pixel、vivo、小米四类 ROM。</p>
+      </div>
+      <div class="source">
+        <div class="label">源码位置（AOSP / RN 0.84.1）</div>
+        <p><code>TextView.java:539-541, 1670-1676</code><br>
+        <code>BoringLayout.java:447-451</code><br>
+        <code>TextLine.java:1337, 1388</code><br>
+        <code>TextLayoutManager.kt:1408-1415</code></p>
+      </div>
+      <div class="source">
+        <div class="label">已验证</div>
+        <p>三星 / Pixel / vivo / 小米四类 ROM 的 <code class="inline">fonts.xml</code> 与字体度量差异；Android 13+ 单行开关前后行为对比；RN 0.84.1 案例的 DEX 反编译验证。</p>
+      </div>
+      <div class="source">
+        <div class="label">未验证 / 不外推</div>
+        <p>iOS、鸿蒙、WebView 未单独验证；华为、OPPO 未逐台取数；本页是科普整理，不是 Android 官方文档或 RN 官方结论。</p>
+      </div>
+    </div>
+
+    <div class="edge-list">
+      <div class="edge"><b>边界 1</b><span>本页讨论的是“单行、未设 lineHeight、未超宽省略号”的 BoringLayout 路径。带 lineHeight 或省略号的单行走 StaticLayout，行为另有细节。</span></div>
+      <div class="edge"><b>边界 2</b><span>“偏上 / 偏下”是按 18sp、汉字字形高约 15.4dp 估算的视觉中心差；不同字号、不同字体会有小幅变化。</span></div>
+      <div class="edge"><b>边界 3</b><span>国产 ROM 的字体策略会随版本变化；本页的 vivo / 小米结论只对应实测的版本与机型。</span></div>
+    </div>
+
+    <div class="callout green" style="margin-top:22px">
+      <span class="k">最后一句：</span>这不是“必须忍的平台 bug”，而是一个 App 可以统一覆盖的排版开关。全新中文 App 最省事的做法，是开局就把“关 fallback line spacing + 显式行高 + 固定高度容器”写进规范；做国际化，就保留 true，用框架的重心分配能力兜住中文。
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Android Text 布局与 CJK Fallback · 中文单行文字为什么会被「顶」高</strong><br>
+    基于多品牌 Android 真机字体表（<code class="inline">fonts.xml</code> / <code class="inline">hhea</code>）提取与 AOSP 文本排版源码梳理。</p>
+    <p>单文件交互长文 · 无外部依赖 · 2026-12-13</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  var state = { caseKey: 'samsung', sp: 18 };
+
+  var CASES = {
+    fixed: {
+      label: '仅主字体（Roboto 基准）',
+      tag: 'Roboto 度量',
+      ascent: 16.70 / 18,
+      descent: 4.39 / 18,
+      tone: '#17795e',
+      soft: 'rgba(23,121,94,.07)',
+    },
+    samsung: {
+      label: '三星 One UI',
+      tag: '合并 CJK fallback',
+      ascent: 16.0 / 18,
+      descent: 12.7 / 18,
+      tone: '#b03a2e',
+      soft: 'rgba(176,58,46,.06)',
+    },
+    pixel: {
+      label: 'Pixel / 类原生',
+      tag: '合并 Noto CJK',
+      ascent: 20.88 / 18,
+      descent: 5.18 / 18,
+      tone: '#a56a12',
+      soft: 'rgba(165,106,18,.07)',
+    }
+  };
+
+  var ROBOTO = { ascent: 16.70 / 18, descent: 4.39 / 18 };
+  var GLYPH = { top: 13.7 / 18, bottom: 1.7 / 18 };
+  var SCALE = 3.2;
+
+  function f1(n) {
+    if (Math.abs(n) < 0.05) return '0.0';
+    return n.toFixed(1);
+  }
+
+  function calc() {
+    var c = CASES[state.caseKey];
+    var sp = state.sp;
+    var asc = c.ascent * sp;
+    var desc = c.descent * sp;
+    var boxH = asc + desc;
+    var baseBox = (ROBOTO.ascent + ROBOTO.descent) * sp;
+    var delta = boxH - baseBox;
+    var containerH = 44;
+    var boxTop = (containerH - boxH) / 2;
+    var glyphCenter = boxTop + asc - ((GLYPH.top - GLYPH.bottom) / 2) * sp;
+    var offset = glyphCenter - containerH / 2;
+    var topGap = (c.ascent - GLYPH.top) * sp;
+    var bottomGap = (c.descent - GLYPH.bottom) * sp;
+    return {
+      c: c, sp: sp, asc: asc, desc: desc, boxH: boxH, delta: delta,
+      offset: offset, topGap: topGap, bottomGap: bottomGap
+    };
+  }
+
+  function svgMetrics() {
+    var d = calc();
+    var c = d.c, sp = d.sp;
+    var W = 760, H = 220, boxW = 360, x0 = (W - boxW) / 2, top = 50;
+    var asc = d.asc, desc = d.desc, boxH = d.boxH;
+    var yBase = top + asc * SCALE;
+    var yBot = top + boxH * SCALE;
+    var fontPx = sp * SCALE * 0.9;
+    var gTop = yBase - GLYPH.top * sp * SCALE;
+    var gBot = yBase + GLYPH.bottom * sp * SCALE;
+    var cx = W / 2;
+    var roboTop = yBase - ROBOTO.ascent * sp * SCALE;
+    var roboBot = yBase + ROBOTO.descent * sp * SCALE;
+    var extraTop = Math.max(0, roboTop - top);
+    var extraBot = Math.max(0, yBot - roboBot);
+    var tone = c.tone;
+    var hatch = '';
+    var roboDashed = '';
+
+    if (state.caseKey !== 'fixed') {
+      if (extraTop > 0.5) {
+        hatch += '<rect x="' + x0 + '" y="' + top + '" width="' + boxW + '" height="' + extraTop + '" fill="url(#hatch)"/>';
+      }
+      if (extraBot > 0.5) {
+        hatch += '<rect x="' + x0 + '" y="' + roboBot + '" width="' + boxW + '" height="' + extraBot + '" fill="url(#hatch)"/>';
+      }
+      roboDashed =
+        '<rect x="' + x0 + '" y="' + roboTop + '" width="' + boxW + '" height="' + (roboBot - roboTop) + '" fill="none" stroke="#17795e" stroke-width="1" stroke-dasharray="5 5" opacity=".55"/>';
+    }
+
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="三种度量口径下的行盒对比">' +
+      '<defs><pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
+      '<line x1="0" y1="0" x2="0" y2="7" stroke="' + tone + '" stroke-opacity=".38" stroke-width="2"/>' +
+      '</pattern></defs>' +
+      hatch +
+      '<rect x="' + x0 + '" y="' + top + '" width="' + boxW + '" height="' + (boxH * SCALE) + '" fill="' + c.soft + '" stroke="' + tone + '" stroke-width="1.4" rx="2"/>' +
+      roboDashed +
+      '<line x1="' + x0 + '" y1="' + top + '" x2="' + (x0 + boxW) + '" y2="' + top + '" stroke="#2f855a" stroke-width="1.4"/>' +
+      '<line x1="' + x0 + '" y1="' + yBase + '" x2="' + (x0 + boxW) + '" y2="' + yBase + '" stroke="#d64545" stroke-width="1.6"/>' +
+      '<line x1="' + x0 + '" y1="' + yBot + '" x2="' + (x0 + boxW) + '" y2="' + yBot + '" stroke="#2b6cb0" stroke-width="1.4"/>' +
+      '<rect x="' + (cx - 2 * fontPx) + '" y="' + gTop + '" width="' + (4 * fontPx) + '" height="' + (gBot - gTop) + '" fill="none" stroke="#8a7f6a" stroke-width="1" stroke-dasharray="4 4" opacity=".8"/>' +
+      '<text x="' + cx + '" y="' + yBase + '" text-anchor="middle" font-size="' + fontPx + '" fill="#17181a">商品详情</text>' +
+      '<text x="' + (x0 + boxW + 16) + '" y="' + (top + 4) + '" font-size="12" fill="#2f855a">-ascent ' + f1(asc) + 'dp</text>' +
+      '<text x="' + (x0 + boxW + 16) + '" y="' + (yBase + 4) + '" font-size="12" fill="#d64545">baseline 0</text>' +
+      '<text x="' + (x0 + boxW + 16) + '" y="' + (yBot + 4) + '" font-size="12" fill="#2b6cb0">+descent ' + f1(desc) + 'dp</text>' +
+      '<line x1="' + (W - 42) + '" y1="' + top + '" x2="' + (W - 42) + '" y2="' + yBot + '" stroke="' + tone + '" stroke-width="1.2"/>' +
+      '<line x1="' + (W - 48) + '" y1="' + top + '" x2="' + (W - 36) + '" y2="' + top + '" stroke="' + tone + '" stroke-width="1.2"/>' +
+      '<line x1="' + (W - 48) + '" y1="' + yBot + '" x2="' + (W - 36) + '" y2="' + yBot + '" stroke="' + tone + '" stroke-width="1.2"/>' +
+      '<text x="' + (W - 42) + '" y="' + (yBot + 20) + '" font-size="12" fill="' + tone + '" text-anchor="middle">' + f1(boxH) + 'dp</text>' +
+      '</svg>';
+  }
+
+  function svgContainer() {
+    var d = calc();
+    var c = d.c, sp = d.sp;
+    var W = 760, H = 260;
+    var rowX = 140, rowW = 480, rowTop = 58, rowH = 44 * SCALE;
+    var centerY = rowTop + 22 * SCALE;
+    var boxPx = d.boxH * SCALE;
+    var boxTop = rowTop + (rowH - boxPx) / 2;
+    var yBase = boxTop + d.asc * SCALE;
+    var fontPx = sp * SCALE * 0.9;
+    var glyphCenter = yBase - ((GLYPH.top - GLYPH.bottom) / 2) * sp * SCALE;
+    var offset = d.offset;
+    var tone = c.tone;
+    var textX = rowX + 325;
+    var iconX = rowX + 60;
+    var textBoxX = rowX + 170;
+    var textBoxW = 310;
+    var offsetText;
+    if (Math.abs(offset) < 0.25) {
+      offsetText = '≈ 视觉对齐';
+    } else if (offset < 0) {
+      offsetText = '高 ' + (-offset).toFixed(1) + 'dp';
+    } else {
+      offsetText = '低 ' + offset.toFixed(1) + 'dp';
+    }
+    var arrowX = rowX + rowW + 28;
+    var arrow = '';
+    if (Math.abs(offset) >= 0.25) {
+      arrow =
+        '<line x1="' + arrowX + '" y1="' + centerY + '" x2="' + arrowX + '" y2="' + glyphCenter + '" stroke="' + tone + '" stroke-width="1.4"/>' +
+        '<circle cx="' + arrowX + '" cy="' + centerY + '" r="3" fill="' + tone + '"/>' +
+        '<circle cx="' + arrowX + '" cy="' + glyphCenter + '" r="3" fill="' + tone + '"/>' +
+        '<text x="' + (arrowX + 10) + '" y="' + ((centerY + glyphCenter) / 2 + 4) + '" font-size="13" fill="' + tone + '">' + offsetText + '</text>';
+    } else {
+      arrow = '<text x="' + (arrowX + 10) + '" y="' + (centerY + 4) + '" font-size="13" fill="#17795e">' + offsetText + '</text>';
+    }
+
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="44dp 容器内图标与文字的对齐示意">' +
+      '<rect x="' + rowX + '" y="' + rowTop + '" width="' + rowW + '" height="' + rowH + '" rx="10" fill="#fffdf8" stroke="#d8d2c4"/>' +
+      '<line x1="' + (rowX - 32) + '" y1="' + centerY + '" x2="' + (rowX + rowW + 14) + '" y2="' + centerY + '" stroke="#b9b2a2" stroke-dasharray="5 5"/>' +
+      '<text x="' + (rowX - 30) + '" y="' + (centerY - 9) + '" font-size="11" fill="#9b9484">容器中心</text>' +
+      '<circle cx="' + iconX + '" cy="' + centerY + '" r="' + (10 * SCALE) + '" fill="' + c.soft + '" stroke="' + tone + '" stroke-width="1.4"/>' +
+      '<circle cx="' + iconX + '" cy="' + centerY + '" r="' + (2.2 * SCALE) + '" fill="' + tone + '"/>' +
+      '<text x="' + iconX + '" y="' + (centerY + 10 * SCALE + 18) + '" font-size="11" fill="#9b9484" text-anchor="middle">图标</text>' +
+      '<rect x="' + textBoxX + '" y="' + boxTop + '" width="' + textBoxW + '" height="' + boxPx + '" fill="' + c.soft + '" stroke="' + tone + '" stroke-width="1.4"/>' +
+      '<text x="' + textX + '" y="' + yBase + '" text-anchor="middle" font-size="' + fontPx + '" fill="#17181a">商品详情</text>' +
+      '<line x1="' + textBoxX + '" y1="' + glyphCenter + '" x2="' + (textBoxX + textBoxW) + '" y2="' + glyphCenter + '" stroke="' + tone + '" stroke-dasharray="4 4" opacity=".8"/>' +
+      arrow +
+      '</svg>';
+  }
+
+  function renderAll() {
+    var d = calc();
+    var metricsFig = $('#metricsFig');
+    var containerFig = $('#containerFig');
+    if (metricsFig) metricsFig.innerHTML = svgMetrics();
+    if (containerFig) containerFig.innerHTML = svgContainer();
+
+    var chips = $('#metricChips');
+    if (chips) {
+      chips.innerHTML =
+        '<span class="chip">行盒 <b>' + d.boxH.toFixed(1) + 'dp</b></span>' +
+        '<span class="chip">相对 Roboto 基准 <b>' + (d.delta >= 0 ? '+' : '') + d.delta.toFixed(1) + 'dp</b></span>' +
+        '<span class="chip">字距顶 <b>' + d.topGap.toFixed(1) + 'dp</b></span>' +
+        '<span class="chip">字距底 <b>' + d.bottomGap.toFixed(1) + 'dp</b></span>';
+    }
+
+    var status = $('#caseStatus');
+    if (status) {
+      if (state.caseKey === 'fixed') {
+        status.textContent = '只用主字体的尺子：行盒约 ' + d.boxH.toFixed(1) + 'dp，字距顶约 ' + d.topGap.toFixed(1) + 'dp、距底约 ' + d.bottomGap.toFixed(1) + 'dp，视觉居中。';
+      } else if (state.caseKey === 'samsung') {
+        status.textContent = 'CJK 字体的 descent 很深：行盒被撑到 ' + d.boxH.toFixed(1) + 'dp，多出的 ' + d.delta.toFixed(1) + 'dp 几乎全在基线下方，字形被顶到框的上半截。';
+      } else {
+        status.textContent = 'Noto CJK 的 ascent 更高：行盒 ' + d.boxH.toFixed(1) + 'dp，顶部多出 ' + d.topGap.toFixed(1) + 'dp，居中容器里的字看起来偏下约 ' + Math.max(0, d.offset).toFixed(1) + 'dp。';
+      }
+    }
+
+    var cStatus = $('#containerStatus');
+    if (cStatus) {
+      if (Math.abs(d.offset) < 0.25) {
+        cStatus.innerHTML = '<b>≈ 视觉对齐。</b>字形中心和容器中心几乎重合，左侧图标与文字看起来在同一水平线上。';
+      } else if (d.offset < 0) {
+        cStatus.innerHTML = '<b>偏上：</b>字形中心比容器中心高 <b>' + (-d.offset).toFixed(1) + 'dp</b>，文字看起来比左侧图标高。';
+      } else {
+        cStatus.innerHTML = '<b>偏下：</b>字形中心比容器中心低 <b>' + d.offset.toFixed(1) + 'dp</b>，文字看起来比左侧图标低。';
+      }
+    }
+
+    var echo = $('#spEcho');
+    if (echo) echo.textContent = state.sp + 'sp';
+
+    $$('.case-btn').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-case') === state.caseKey ? 'true' : 'false');
+    });
+  }
+
+  // 字体匹配演示
+  var CHARS = [
+    { ch: '商', f: 'cjk' }, { ch: '品', f: 'cjk' }, { ch: '详', f: 'cjk' }, { ch: '情', f: 'cjk' },
+    { ch: '　', f: 'gap' },
+    { ch: '1', f: 'robo' }, { ch: '0', f: 'robo' }, { ch: '0', f: 'robo' }, { ch: '元', f: 'cjk' }
+  ];
+  var matchLine = $('#matchLine');
+  var matchStatus = $('#matchStatus');
+  var notoPill = $('#notoPill');
+  var timers = [];
+
+  function clearTimers() {
+    timers.forEach(function (t) { clearTimeout(t); });
+    timers = [];
+  }
+
+  function renderMatchLine() {
+    if (!matchLine) return;
+    matchLine.innerHTML = CHARS.map(function (item, i) {
+      var cls = 'char-card ' + item.f;
+      var tag = item.f === 'cjk' ? 'CJK' : (item.f === 'robo' ? 'Roboto' : '空格');
+      var ch = item.f === 'gap' ? '·' : item.ch;
+      return '<div class="' + cls + '" data-i="' + i + '"><span class="ch">' + ch + '</span><span class="tag-mini">' + tag + '</span></div>';
+    }).join('');
+  }
+
+  function playMatch() {
+    if (!matchLine || !matchStatus) return;
+    clearTimers();
+    var cards = $$('.char-card', matchLine);
+    cards.forEach(function (el) { el.classList.remove('active'); });
+    if (notoPill) notoPill.classList.remove('hot');
+
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      cards.forEach(function (el) { el.classList.add('active'); });
+      if (notoPill) notoPill.classList.add('hot');
+      matchStatus.textContent = '这一行里同时用到了 Roboto 和中文字库 → 行盒要按两套度量取并集。';
+      return;
+    }
+
+    var speed = 230;
+    var messages = [
+      '「商」：Roboto 没有这个字 → 顺着字体链往下找 → 命中中文字库。',
+      '「品」：同样命中中文字库。',
+      '「详」：同样命中中文字库。',
+      '「情」：同样命中中文字库。',
+      '空格：没有字形，直接跳过。',
+      '「1」：Roboto 里有，直接用 Roboto。',
+      '「0」：Roboto。',
+      '「0」：Roboto。',
+      '「元」：又是汉字 → 中文字库。'
+    ];
+
+    CHARS.forEach(function (item, i) {
+      timers.push(setTimeout(function () {
+        var card = cards[i];
+        if (card) card.classList.add('active');
+        if (item.f === 'cjk' && notoPill) notoPill.classList.add('hot');
+        matchStatus.textContent = messages[i];
+      }, i * speed));
+    });
+
+    timers.push(setTimeout(function () {
+      matchStatus.textContent = '这一行里同时用到了 Roboto 和中文字库 → 行盒要按两套度量取并集。';
+    }, CHARS.length * speed));
+  }
+
+  // 事件绑定
+  $$('.case-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      state.caseKey = btn.getAttribute('data-case');
+      renderAll();
+    });
+  });
+
+  var range = $('#spRange');
+  if (range) {
+    range.addEventListener('input', function () {
+      state.sp = parseInt(range.value, 10);
+      var out = $('#spOut');
+      if (out) out.textContent = state.sp + 'sp';
+      renderAll();
+    });
+  }
+
+  var playBtn = $('#playMatch');
+  if (playBtn) playBtn.addEventListener('click', playMatch);
+
+  // 行盒合并动画
+  var ANIM_CASES = {
+    samsung: {
+      label: '三星 One UI',
+      main: { ascent: 16.0, descent: 4.4 },
+      cjk: { ascent: 16.0, descent: 12.7 }
+    },
+    pixel: {
+      label: 'Pixel / 类原生',
+      main: { ascent: 16.7, descent: 4.4 },
+      cjk: { ascent: 20.88, descent: 5.18 }
+    }
+  };
+  var animState = { caseKey: 'samsung', step: 0, progress: 1, played: false };
+  var ANIM_SCALE = 4;
+  var animRaf = 0;
+  var animTimers = [];
+  var animToken = 0;
+
+  function animCalc() {
+    var A = ANIM_CASES[animState.caseKey];
+    var union = {
+      ascent: Math.max(A.main.ascent, A.cjk.ascent),
+      descent: Math.max(A.main.descent, A.cjk.descent)
+    };
+    return {
+      A: A,
+      union: union,
+      box: union.ascent + union.descent,
+      extraTop: Math.max(0, union.ascent - A.main.ascent),
+      extraBottom: Math.max(0, union.descent - A.main.descent)
+    };
+  }
+
+  function animText(step) {
+    var cjkFill = step >= 1 ? '#b03a2e' : '#17181a';
+    var roboFill = step >= 1 ? '#17795e' : '#17181a';
+    return '<text x="380" y="205" text-anchor="middle" font-size="40">' +
+      '<tspan fill="' + cjkFill + '">商</tspan>' +
+      '<tspan fill="' + cjkFill + '">品</tspan>' +
+      '<tspan fill="' + cjkFill + '">详</tspan>' +
+      '<tspan fill="' + cjkFill + '">情</tspan>' +
+      '<tspan fill="#17181a">&#160;</tspan>' +
+      '<tspan fill="' + roboFill + '">1</tspan>' +
+      '<tspan fill="' + roboFill + '">0</tspan>' +
+      '<tspan fill="' + roboFill + '">0</tspan>' +
+      '<tspan fill="' + cjkFill + '">元</tspan>' +
+      '</text>';
+  }
+
+  function renderAnim() {
+    var d = animCalc();
+    var A = d.A;
+    var step = animState.step;
+    var p = animState.progress;
+    var W = 760;
+    var H = 340;
+    var baseline = 205;
+    var x0 = 150;
+    var boxW = 460;
+    var mainTop = baseline - A.main.ascent * ANIM_SCALE;
+    var mainBot = baseline + A.main.descent * ANIM_SCALE;
+    var cjkTop = baseline - A.cjk.ascent * ANIM_SCALE;
+    var cjkBot = baseline + A.cjk.descent * ANIM_SCALE;
+    var unionTop = baseline - d.union.ascent * ANIM_SCALE;
+    var unionBot = baseline + d.union.descent * ANIM_SCALE;
+    var uTop = step === 4 ? mainTop + (unionTop - mainTop) * p : mainTop;
+    var uBot = step === 4 ? mainBot + (unionBot - mainBot) * p : mainBot;
+    var tone = animState.caseKey === 'samsung' ? '#b03a2e' : '#a56a12';
+
+    var mainBox = step >= 2
+      ? '<rect x="' + x0 + '" y="' + mainTop + '" width="' + boxW + '" height="' + (mainBot - mainTop) + '" fill="rgba(23,121,94,.04)" stroke="#17795e" stroke-width="1.4" stroke-dasharray="5 5"' + (step === 4 ? ' opacity=".65"' : '') + '/>'
+      : '';
+    var cjkBox = (step >= 3 && step < 4)
+      ? '<rect x="' + x0 + '" y="' + cjkTop + '" width="' + boxW + '" height="' + (cjkBot - cjkTop) + '" fill="rgba(176,58,46,.03)" stroke="' + tone + '" stroke-width="1.4" stroke-dasharray="5 5"/>'
+      : '';
+    var unionBox = step === 4
+      ? '<rect x="' + x0 + '" y="' + uTop + '" width="' + boxW + '" height="' + (uBot - uTop) + '" fill="rgba(23,121,94,.035)" stroke="#17181a" stroke-width="2"/>'
+      : '';
+    var hatchTop = (step === 4 && unionTop < mainTop)
+      ? '<rect x="' + x0 + '" y="' + uTop + '" width="' + boxW + '" height="' + Math.max(0, mainTop - uTop) + '" fill="url(#animHatch)"/>'
+      : '';
+    var hatchBottom = (step === 4 && unionBot > mainBot)
+      ? '<rect x="' + x0 + '" y="' + mainBot + '" width="' + boxW + '" height="' + Math.max(0, uBot - mainBot) + '" fill="url(#animHatch)"/>'
+      : '';
+    var unionStroke = step === 4
+      ? '<rect x="' + x0 + '" y="' + uTop + '" width="' + boxW + '" height="' + (uBot - uTop) + '" fill="none" stroke="#17181a" stroke-width="2"/>'
+      : '';
+
+    var mainLabel = step >= 2
+      ? '<text x="' + x0 + '" y="' + (mainTop - 12) + '" font-size="12" fill="#17795e">主字体尺子：ascent ' + A.main.ascent.toFixed(1) + ' / descent ' + A.main.descent.toFixed(1) + '</text>'
+      : '';
+    var cjkText = animState.caseKey === 'samsung'
+      ? 'descent ' + A.cjk.descent.toFixed(1)
+      : 'ascent ' + A.cjk.ascent.toFixed(1) + ' / descent ' + A.cjk.descent.toFixed(1);
+    var cjkLabel = step >= 3
+      ? '<text x="' + x0 + '" y="' + (cjkBot + 20) + '" font-size="12" fill="' + tone + '">回退字体尺子：' + cjkText + '</text>'
+      : '';
+    var unionLabel = step === 4
+      ? '<line x1="630" y1="' + uTop + '" x2="630" y2="' + uBot + '" stroke="#17181a" stroke-width="1.2"/>' +
+        '<line x1="624" y1="' + uTop + '" x2="636" y2="' + uTop + '" stroke="#17181a" stroke-width="1.2"/>' +
+        '<line x1="624" y1="' + uBot + '" x2="636" y2="' + uBot + '" stroke="#17181a" stroke-width="1.2"/>' +
+        '<text x="644" y="' + ((uTop + uBot) / 2 + 4) + '" font-size="12" fill="#17181a">行盒 ' + d.box.toFixed(1) + 'dp</text>'
+      : '';
+    var extraLabel = '';
+    if (step === 4) {
+      if (d.extraTop > 0.2) {
+        extraLabel += '<text x="' + (x0 + boxW - 8) + '" y="' + (uTop + 16) + '" text-anchor="end" font-size="11" fill="' + tone + '">+ ' + d.extraTop.toFixed(1) + 'dp</text>';
+      }
+      if (d.extraBottom > 0.2) {
+        extraLabel += '<text x="' + (x0 + boxW - 8) + '" y="' + (uBot - 8) + '" text-anchor="end" font-size="11" fill="' + tone + '">+ ' + d.extraBottom.toFixed(1) + 'dp</text>';
+      }
+    }
+    var legend = step >= 1
+      ? '<circle cx="158" cy="56" r="4" fill="#b03a2e"/><text x="170" y="60" font-size="12" fill="#b03a2e">汉字 → CJK 回退</text>' +
+        '<circle cx="338" cy="56" r="4" fill="#17795e"/><text x="350" y="60" font-size="12" fill="#17795e">数字 → 主字体</text>'
+      : '';
+
+    var html = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="行盒合并动画：主字体与 CJK 回退字体的度量取并集">' +
+      '<defs><pattern id="animHatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
+      '<line x1="0" y1="0" x2="0" y2="7" stroke="' + tone + '" stroke-opacity=".32" stroke-width="2"/>' +
+      '</pattern></defs>' +
+      '<line x1="70" y1="205" x2="690" y2="205" stroke="#d64545" stroke-width="1.5"/>' +
+      '<text x="70" y="196" font-size="11" fill="#d64545">baseline</text>' +
+      unionBox + hatchTop + hatchBottom + unionStroke + mainBox + cjkBox +
+      animText(step) + legend + mainLabel + cjkLabel + unionLabel + extraLabel +
+      '</svg>';
+    var fig = $('#animFig');
+    if (fig) fig.innerHTML = html;
+    return html;
+  }
+
+  function animStatusText(d) {
+    var A = d.A;
+    var step = animState.step;
+    if (step === 0) return '先看这一行：<b>商品详情 100元</b>。汉字和数字在同一行里，但来自两个字体。';
+    if (step === 1) return '<b>借字：</b>数字命中主字体，汉字去 CJK 字库借。回退本身完全正常，先别急着怪它。';
+    if (step === 2) return '<b>量主字体的尺子：</b>ascent ' + A.main.ascent.toFixed(1) + 'dp、descent ' + A.main.descent.toFixed(1) + 'dp。先只看主字体，行盒还算紧凑。';
+    if (step === 3) {
+      if (animState.caseKey === 'samsung') {
+        return '<b>量回退字体的尺子：</b>CJK 字库的 descent 是 ' + A.cjk.descent.toFixed(1) + 'dp，比主字体深很多。';
+      }
+      return '<b>量回退字体的尺子：</b>Noto CJK 的 ascent 是 ' + A.cjk.ascent.toFixed(1) + 'dp，顶部比主字体高；descent 也略深。';
+    }
+    if (animState.caseKey === 'samsung') {
+      return '<b>取并集：</b>ascent 取更靠上的 ' + d.union.ascent.toFixed(1) + 'dp，descent 取更靠下的 ' + d.union.descent.toFixed(1) + 'dp → 行盒 <b>' + d.box.toFixed(1) + 'dp</b>。多出的 ' + d.extraBottom.toFixed(1) + 'dp 全在基线下方；<b>文字和基线都没动</b>。';
+    }
+    return '<b>取并集：</b>顶部多出 ' + d.extraTop.toFixed(1) + 'dp、底部多出 ' + d.extraBottom.toFixed(1) + 'dp → 行盒 <b>' + d.box.toFixed(1) + 'dp</b>。多出来的空间在顶部，所以文字看起来偏下。';
+  }
+
+  function updateAnimUI() {
+    var step = animState.step;
+    var label = $('#animStepLabel');
+    if (label) {
+      var map = ['准备', '1 / 4 借字', '2 / 4 主字体尺子', '3 / 4 回退字体尺子', '4 / 4 合并行盒'];
+      label.textContent = map[step];
+    }
+    var prev = $('#animPrev');
+    var next = $('#animNext');
+    var play = $('#animPlay');
+    if (prev) prev.disabled = step === 0;
+    if (next) next.disabled = step === 4;
+    if (play) play.textContent = step === 4 ? '↺ 重播' : '▶ 播放';
+    $$('.anim-dots button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(parseInt(b.getAttribute('data-step'), 10) === step));
+    });
+    $$('.anim-case-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-anim-case') === animState.caseKey));
+    });
+    var status = $('#animStatus');
+    if (status) status.innerHTML = animStatusText(animCalc());
+    var caption = $('#animCaption');
+    if (caption) {
+      if (animState.caseKey === 'samsung') {
+        caption.innerHTML = '动画：虚线是两套字体各自的度量，实线是最终行盒，斜线是多出来的空间。三星主字体 16.0 / 4.4；Roboto 主字体基准是 16.7 / 4.4，所以相对 Roboto 基准的净增是 7.6dp。';
+      } else {
+        caption.innerHTML = '动画：虚线是两套字体各自的度量，实线是最终行盒，斜线是多出来的空间。Pixel 用 Roboto 16.7 / 4.4 与 Noto CJK 20.9 / 5.2；相对 Roboto 基准的净增是 5.0dp。';
+      }
+    }
+  }
+
+  function cancelAnim() {
+    animToken++;
+    animTimers.forEach(function (t) { clearTimeout(t); });
+    animTimers = [];
+    if (animRaf) {
+      cancelAnimationFrame(animRaf);
+      animRaf = 0;
+    }
+  }
+
+  function setAnimStep(step, opts) {
+    opts = opts || {};
+    animState.step = step;
+    animState.progress = (step === 4 && !opts.noAnim) ? 0 : 1;
+    renderAnim();
+    updateAnimUI();
+    if (step === 4 && !opts.noAnim) {
+      var start = performance.now();
+      var dur = 850;
+      function frame(now) {
+        var t = Math.min(1, (now - start) / dur);
+        var e = 1 - Math.pow(1 - t, 3);
+        animState.progress = e;
+        renderAnim();
+        if (t < 1) {
+          animRaf = requestAnimationFrame(frame);
+        } else {
+          animRaf = 0;
+        }
+      }
+      animRaf = requestAnimationFrame(frame);
+    }
+  }
+
+  function playAnim() {
+    cancelAnim();
+    var token = animToken;
+    setAnimStep(0, { noAnim: true });
+    var steps = [1, 2, 3, 4];
+    var delay = 500;
+    steps.forEach(function (s) {
+      animTimers.push(setTimeout(function () {
+        if (token !== animToken) return;
+        setAnimStep(s);
+      }, delay));
+      delay += (s === 4 ? 0 : 1150);
+    });
+  }
+
+  if ($('#mergeAnim')) {
+    setAnimStep(4, { noAnim: true });
+
+    $$('.anim-case-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        animState.caseKey = btn.getAttribute('data-anim-case');
+        animState.played = true;
+        playAnim();
+      });
+    });
+    var animPrev = $('#animPrev');
+    var animNext = $('#animNext');
+    var animPlay = $('#animPlay');
+    if (animPrev) {
+      animPrev.addEventListener('click', function () {
+        cancelAnim();
+        if (animState.step > 0) setAnimStep(animState.step - 1, { noAnim: true });
+      });
+    }
+    if (animNext) {
+      animNext.addEventListener('click', function () {
+        cancelAnim();
+        if (animState.step < 4) setAnimStep(animState.step + 1);
+      });
+    }
+    if (animPlay) animPlay.addEventListener('click', playAnim);
+    $$('.anim-dots button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        cancelAnim();
+        setAnimStep(parseInt(b.getAttribute('data-step'), 10));
+      });
+    });
+
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      setAnimStep(4, { noAnim: true });
+      animState.played = true;
+    } else {
+      if ('IntersectionObserver' in window) {
+        var animIO = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting && !animState.played) {
+              animState.played = true;
+              playAnim();
+              animIO.disconnect();
+            }
+          });
+        }, { threshold: 0.35 });
+        animIO.observe($('#mergeAnim'));
+      }
+      var maybeAutoPlay = function () {
+        if (animState.played) return true;
+        var r = $('#mergeAnim').getBoundingClientRect();
+        if (r.top < window.innerHeight * 0.8 && r.bottom > window.innerHeight * 0.2) {
+          animState.played = true;
+          playAnim();
+          return true;
+        }
+        return false;
+      };
+      var autoScroll = function () {
+        if (maybeAutoPlay()) window.removeEventListener('scroll', autoScroll);
+      };
+      window.addEventListener('scroll', autoScroll, { passive: true });
+      var autoTicks = 0;
+      var autoCheck = setInterval(function () {
+        autoTicks++;
+        if (maybeAutoPlay() || autoTicks > 500) clearInterval(autoCheck);
+      }, 600);
+      setTimeout(autoScroll, 400);
+    }
+  }
+
+  // 滚动进度与目录高亮
+  var progress = $('#progress');
+  function onScroll() {
+    if (!progress) return;
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    var pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
+    progress.style.width = pct + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  var tocLinks = $$('.toc a');
+  var sections = tocLinks.map(function (a) {
+    var id = a.getAttribute('href');
+    return id ? document.querySelector(id) : null;
+  }).filter(Boolean);
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        tocLinks.forEach(function (a) {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+    }, { rootMargin: '-25% 0px -60% 0px' });
+    sections.forEach(function (s) { io.observe(s); });
+  }
+
+  // 初始化
+  renderMatchLine();
+  renderAll();
+  onScroll();
+})();
+</script>
+</body>
+</html>
