@@ -22,7 +22,7 @@ src/
 ├── data/          # 独立 HTML 文章元数据（standalone-posts.ts）
 ├── layouts/       # BaseLayout、BlogPost
 ├── lib/           # 文章合并、排序与日期工具（posts.ts）
-├── pages/         # 站点路由（/、/blog、/projects、/about、/tools、/404、/rss.xml）
+├── pages/         # 站点路由（/、/blog、/projects、/ai-hubreader、/about、/tools、/404、/rss.xml）
 └── styles/        # global.css（Tailwind CSS 4 与瑞士极简网格主题变量）
 public/
 ├── articles/      # 独立交互式单文件 HTML 文章

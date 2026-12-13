@@ -3,12 +3,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 
-const projects: { title: string; description: string; tags: string[]; link?: string }[] = [
+const projects: {
+  title: string;
+  description: string;
+  tags: string[];
+  detailUrl?: string;
+  link?: string;
+}[] = [
   {
     title: 'AI HubReader',
     description:
-      '纸墨风格的 Android AI 资讯阅读器，零账号、零埋点。围绕「扫读今日 AI → 稍后阅读分诊 → 应用内深读」的低噪闭环设计：配套管道每日抓取 8 个高质量信息源，预生成中文摘要、跨源今日 Top 10、热词趋势与 AI 周刊；内置 WebView 支持阅读模式、原地双语翻译、流式摘要与划词 AI 解释，稍后阅读与收藏清晰分离。',
+      '现代纸墨风 Android AI 资讯聚合与精读客户端，零账号、无打扰。围绕「速览今日日报 → 随手存入稍后读 → 内置沉浸精读与克制 AI」闭环设计：每日预生成 8 大高质量信息源（含 AI Labs 8 子源）中文摘要、跨源今日重点 Top 10、热词趋势与 AI 周刊；内置 WebView 支持纸墨阅读模式、离线快照、原位双语翻译、结构化流式总结与划词摘录高亮，个人阅读资产支持 JSON / Markdown 本地备份。',
     tags: ['Kotlin', 'Jetpack Compose', 'Material 3', 'Android'],
+    detailUrl: '/ai-hubreader/',
     link: 'https://github.com/HeyRocPeng/AIHubReader',
   },
 ];
@@ -21,9 +28,13 @@ const projects: { title: string; description: string; tags: string[]; link?: str
     <div class="grid grid-cols-1 gap-4">
       {projects.map((project) => (
         <article class="p-5 bg-bg-card border border-border rounded">
-          <div class="flex items-baseline justify-between gap-3 mb-2">
+          <div class="flex flex-wrap items-baseline justify-between gap-3 mb-2">
             <h2 class="text-base font-semibold text-text">
-              {project.link ? (
+              {project.detailUrl ? (
+                <a href={project.detailUrl} class="hover:text-accent transition-colors">
+                  {project.title}
+                </a>
+              ) : project.link ? (
                 <a href={project.link} target="_blank" rel="noopener" class="hover:text-accent transition-colors">
                   {project.title}
                 </a>
@@ -31,16 +42,23 @@ const projects: { title: string; description: string; tags: string[]; link?: str
                 project.title
               )}
             </h2>
-            {project.link && (
-              <a
-                href={project.link}
-                target="_blank"
-                rel="noopener"
-                class="font-mono text-xs text-accent hover:underline whitespace-nowrap"
-              >
-                GitHub ↗
-              </a>
-            )}
+            <div class="flex items-center gap-3 font-mono text-xs whitespace-nowrap">
+              {project.detailUrl && (
+                <a href={project.detailUrl} class="text-accent hover:underline font-medium">
+                  产品介绍 →
+                </a>
+              )}
+              {project.link && (
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noopener"
+                  class="text-text-subtle hover:text-text hover:underline"
+                >
+                  GitHub ↗
+                </a>
+              )}
+            </div>
           </div>
           <p class="text-sm text-text-muted leading-relaxed mb-3">{project.description}</p>
           <div class="flex flex-wrap gap-1.5">

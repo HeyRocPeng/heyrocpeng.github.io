@@ -33,7 +33,7 @@ npm run preview    # 本地预览生产构建结果
 │   ├── lib/posts.ts           # 合并 Markdown 与独立文章、排序与日期格式化
 │   ├── layouts/               # BaseLayout（站壳）、BlogPost（正文 + 目录 + Giscus + Busuanzi）
 │   ├── components/            # Navbar、Hero、Footer、PostRow
-│   ├── pages/                 # 文件路由：/、/blog、/blog/[...slug]、/projects、/about、/tools、/404、/rss.xml
+│   ├── pages/                 # 文件路由：/、/blog、/blog/[...slug]、/projects、/ai-hubreader、/about、/tools、/404、/rss.xml
 │   └── styles/global.css      # Tailwind CSS 4 与 Swiss Minimal Grid 主题 token
 ├── public/
 │   ├── articles/<slug>/       # 独立交互式单文件 HTML 文章（原样部署，不走 Astro 构建）

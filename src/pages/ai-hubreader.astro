@@ -1,0 +1,1512 @@
+---
+const pageTitle = 'AI HubReader — 现代纸墨风 Android AI 资讯聚合与精读客户端';
+const pageDescription =
+  'AI HubReader 是一款现代纸墨风 Android AI 资讯聚合与精读客户端。速览今日 8 大 AI 信息源、随手存入稍后读、内置纸墨精读与克制 AI 辅助消化，零账号、无打扰。';
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const repoUrl = 'https://github.com/HeyRocPeng/AIHubReader';
+const releaseUrl = 'https://github.com/HeyRocPeng/AIHubReader/releases/latest';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FBFAF7" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={new URL('/img/ai-hubreader/today.webp', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+  </head>
+  <body>
+    <!-- 顶部极简导航 -->
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-left">
+          <a href="/projects/" class="back-link">← 返回项目</a>
+          <a href="#top" class="wordmark">
+            <span class="wordmark-badge">AI</span>
+            <span>Hub<em>Reader</em></span>
+          </a>
+        </div>
+
+        <nav class="topbar-nav" aria-label="页面导航">
+          <a href="#sources">8 大信息源</a>
+          <a href="#reader">精读与 AI</a>
+          <a href="#library">稍后读与摘录</a>
+          <a href="#manifesto">克制边界</a>
+          <a href="#architecture">架构与自部署</a>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="theme-btn" id="themeToggle" type="button" aria-label="切换纸白或墨底主题">
+            墨底 Dark
+          </button>
+          <a class="btn btn-primary btn-sm" href={releaseUrl} target="_blank" rel="noopener">
+            下载 APK
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="container">
+      <!-- 报刊刊头条 -->
+      <div class="issue-strip">
+        <div>
+          ANDROID 7.0+ <span class="dot">·</span> KOTLIN + JETPACK COMPOSE <span class="dot">·</span> MIT LICENSE
+        </div>
+        <div>真机实拍 <span class="dot">·</span> 纸墨日报版</div>
+      </div>
+
+      <!-- Hero 首屏 -->
+      <section class="hero">
+        <div>
+          <div class="hero-kicker">个人开源作品 · 现代纸墨风 AI 阅读器</div>
+          <h1>
+            每天 5 分钟，<br />
+            <span class="accent-word">安静读完</span>今日 AI
+          </h1>
+          <p class="hero-lead">
+            AI HubReader 是一款面向开发者的 Android AI 资讯聚合与精读客户端。以现代纸墨报刊为视觉底色，把散落在各处的 AI 动态、论文、开源项目与长文，收束成一条零打扰的日常阅读闭环。
+          </p>
+
+          <div class="loop-bar" aria-label="核心使用闭环">
+            <span class="loop-step">速览今日日报</span>
+            <span class="loop-arrow">→</span>
+            <span class="loop-step">随手存入稍后读</span>
+            <span class="loop-arrow">→</span>
+            <span class="loop-step">内置沉浸精读与克制 AI</span>
+          </div>
+
+          <div class="hero-cta">
+            <a class="btn btn-primary" href={releaseUrl} target="_blank" rel="noopener">
+              下载最新 APK ↗
+            </a>
+            <a class="btn btn-secondary" href={repoUrl} target="_blank" rel="noopener">
+              查看 GitHub 源码 ↗
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div>
+              <div class="stat-val">8<span> 源</span></div>
+              <div class="stat-label">含 AI Labs 8 子源合并</div>
+            </div>
+            <div>
+              <div class="stat-val">4<span> 类</span></div>
+              <div class="stat-label">本地 JSON / Markdown 备份</div>
+            </div>
+            <div>
+              <div class="stat-val">0<span> 账号</span></div>
+              <div class="stat-label">零登录、无推送、无保活</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧：交互式真机截图切换台 -->
+        <div class="hero-stage">
+          <div class="phone-shell">
+            <div class="phone-screen">
+              <img
+                id="stageImg"
+                src="/img/ai-hubreader/today.webp"
+                alt="AI HubReader 今日日报真机截图"
+                width="720"
+                height="1600"
+              />
+            </div>
+          </div>
+          <div class="stage-tabs" role="tablist" aria-label="切换真机界面预览">
+            <button
+              class="stage-tab active"
+              data-src="/img/ai-hubreader/today.webp"
+              data-alt="AI HubReader 今日日报真机截图"
+              data-caption="单根页「今天」：AI 今日综述 + 跨源今日重点 Top 10"
+              type="button"
+            >
+              今日日报
+            </button>
+            <button
+              class="stage-tab"
+              data-src="/img/ai-hubreader/today-sources.webp"
+              data-alt="AI HubReader 分源速览与 AI 周刊入口真机截图"
+              data-caption="杂志索引书签分源速览 + 墨底 AI 周刊入口"
+              type="button"
+            >
+              分源与周刊
+            </button>
+            <button
+              class="stage-tab"
+              data-src="/img/ai-hubreader/reader.webp"
+              data-alt="AI HubReader 内置纸墨阅读模式真机截图"
+              data-caption="内置 WebView 纸墨阅读模式：零广告干扰、支持双语翻译与离线快照"
+              type="button"
+            >
+              纸墨精读
+            </button>
+            <button
+              class="stage-tab"
+              data-src="/img/ai-hubreader/ai-summary.webp"
+              data-alt="AI HubReader 结构化流式 AI 总结真机截图"
+              data-caption="SSE 结构化流式 AI 总结：核心结论、要点拆解与思考过程折叠"
+              type="button"
+            >
+              AI 总结
+            </button>
+            <button
+              class="stage-tab"
+              data-src="/img/ai-hubreader/weekly.webp"
+              data-alt="AI HubReader AI 周刊第 11 期杂志排版真机截图"
+              data-caption="AI 周刊 v3：双细线杂志封面、章节跳转与编者按"
+              type="button"
+            >
+              AI 周刊
+            </button>
+            <button
+              class="stage-tab"
+              data-src="/img/ai-hubreader/read-later.webp"
+              data-alt="AI HubReader 稍后读待读队列真机截图"
+              data-caption="稍后读待读队列：时间分组、快照标记与 AI 总结一键复看"
+              type="button"
+            >
+              稍后读
+            </button>
+          </div>
+          <div class="stage-caption" id="stageCaption">
+            单根页「今天」：AI 今日综述 + 跨源今日重点 Top 10
+          </div>
+        </div>
+      </section>
+
+      <!-- 三条设计主张 -->
+      <section class="principles-grid" aria-label="设计原则">
+        <div class="principle-item">
+          <div class="principle-idx">01 / EDITORIAL PAPER-INK</div>
+          <h3>现代纸墨风，克制留白</h3>
+          <p>
+            放弃多 Tab 底部导航，只保留「今天」单根页与单栈推进。衬线标题、暖纸白底与发丝线分隔，高频动作藏在长按、划词与滑动中，不堆砌悬浮球。
+          </p>
+        </div>
+        <div class="principle-item">
+          <div class="principle-idx">02 / PIPELINE FIRST</div>
+          <h3>流水线预生成，打开即看</h3>
+          <p>
+            配套 Python 流水线每日北京时间 07:30 抓取 8 大高质量信息源，预生成中文摘要、跨源 Top 10、14 天热词趋势与 AI 周刊，零等待，支持私有部署。
+          </p>
+        </div>
+        <div class="principle-item">
+          <div class="principle-idx">03 / LOCAL OWNERSHIP</div>
+          <h3>零账号、无打扰、数据归你</h3>
+          <p>
+            不设登录注册，不做后台保活与推送打扰。运行时 AI 仅由用户自填 DeepSeek Key 驱动，存本机私有目录；个人阅读资产随时导出。
+          </p>
+        </div>
+      </section>
+
+      <!-- 模块 01：今日日报与 8 大信息源 -->
+      <section id="sources" class="section">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">01</span>今日日报、8 大信息源与 AI 周刊</h2>
+          <span class="section-sub">DAILY BRIEFING &amp; 8 CURATED SOURCES</span>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-visual">
+            <div class="dual-phones">
+              <div class="phone-mini">
+                <img
+                  src="/img/ai-hubreader/today-sources.webp"
+                  alt="分源速览与 AI 周刊横幅真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+              <div class="phone-mini offset">
+                <img
+                  src="/img/ai-hubreader/sources.webp"
+                  alt="8 大信息源管理页真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+            <div class="dual-caption">左：今日页分源速览与周刊入口 · 右：8 源长按拖拽排序</div>
+          </div>
+
+          <div class="feature-copy">
+            <span class="feature-tag">最新升级 · AI LABS 8 子源</span>
+            <h3>把 8 个高信噪比 AI 信息源，印成一份每日晨报</h3>
+            <p class="desc">
+              无需逐个刷网站或订阅几十个混乱的 RSS。流水线每日自动抓取、去重、提炼中文摘要并生成跨源「今日重点 Top 10」，同时沉淀近 14 天热词趋势与杂志式 AI 周刊 v3。
+            </p>
+
+            <div class="sources-grid">
+              <div class="source-chip highlight">
+                <div class="source-chip-name">
+                  AI Labs
+                  <span class="source-chip-new">NEW · 8 子源</span>
+                </div>
+                <div class="source-chip-desc">OpenAI · Anthropic / Claude · DeepMind · Google AI · HF · Cloudflare</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">HackerNews</div>
+                <div class="source-chip-desc">热门技术榜 + 实时评论树展开</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">GitHub Trending</div>
+                <div class="source-chip-desc">热门开源仓库与语言 / 窗口筛选</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">HuggingFace Papers</div>
+                <div class="source-chip-desc">每日热门 AI 论文与 Upvote 热度</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">Product Hunt</div>
+                <div class="source-chip-desc">每日 AI 新产品榜归档快照</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">The Rundown AI</div>
+                <div class="source-chip-desc">头部英文 AI 日更 Newsletter</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">AIHot 精选</div>
+                <div class="source-chip-desc">跨平台高权重 AI 行业资讯精选</div>
+              </div>
+              <div class="source-chip">
+                <div class="source-chip-name">stormzhang AI 资讯</div>
+                <div class="source-chip-desc">中文社区每日 AI 动态聚合</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块 02：内置精读与克制 AI -->
+      <section id="reader" class="section">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">02</span>内置纸墨精读与克制的 AI</h2>
+          <span class="section-sub">IN-APP READER &amp; RESTRAINED AI</span>
+        </div>
+
+        <div class="feature-row reverse">
+          <div class="feature-visual">
+            <div class="dual-phones">
+              <div class="phone-mini">
+                <img
+                  src="/img/ai-hubreader/reader.webp"
+                  alt="内置 WebView 纸墨阅读模式真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+              <div class="phone-mini offset">
+                <img
+                  src="/img/ai-hubreader/ai-summary.webp"
+                  alt="结构化流式 AI 网页总结真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+            <div class="dual-caption">左：Mozilla Readability 纸墨阅读模式 · 右：结构化流式 AI 总结</div>
+          </div>
+
+          <div class="feature-copy">
+            <span class="feature-tag">不跳外部浏览器 · 用完即走</span>
+            <h3>让英文长文、技术博客与论文的阅读过程顺滑无干扰</h3>
+            <p class="desc">
+              全 App 链接统一在内置 WebView 打开。AI 能力平时完全隐形，只在你真正卡壳或需要提炼时随手呼出、用完即走。
+            </p>
+            <ul class="bullet-list">
+              <li>
+                <strong>纸墨阅读模式与离线防删快照</strong>：注入 Mozilla Readability 提取正文，支持按域名自动开启；普通浏览缓存 14 天，收藏与稍后读持久化本地快照，原文 404 或断网也能一键打开。
+              </li>
+              <li>
+                <strong>结构化 SSE 流式 AI 总结</strong>：实时输出「核心结论 + 要点拆解」，支持展开/折叠深度思考过程，结果自动落库本地随时复看，并支持生成分享洞察卡。
+              </li>
+              <li>
+                <strong>原位双语翻译</strong>：完整保留代码块、表格与配图，双语 / 仅译文 / 原文三态切换；超过 12,000 字符按需「继续翻译」，不烧 Token 也不静默截断。
+              </li>
+              <li>
+                <strong>划词 AI 解释与断点续读</strong>：寄生于系统划词菜单，带上下文流式解读术语长难句；自动记录真实阅读进度，重开精准回到上次位置。
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块 03：稍后读、收藏、摘录与本地备份 -->
+      <section id="library" class="section">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">03</span>稍后读、收藏、摘录与数据主权</h2>
+          <span class="section-sub">TRIAGE QUEUE, EXCERPTS &amp; LOCAL BACKUP</span>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-visual">
+            <div class="dual-phones">
+              <div class="phone-mini">
+                <img
+                  src="/img/ai-hubreader/read-later.webp"
+                  alt="稍后读待读队列真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+              <div class="phone-mini offset">
+                <img
+                  src="/img/ai-hubreader/favorites.webp"
+                  alt="收藏分组与标签筛选真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+            <div class="dual-caption">左：消耗型「稍后读」队列 · 右：沉淀型「收藏」分组与 #标签</div>
+          </div>
+
+          <div class="feature-copy">
+            <span class="feature-tag gold">最新上线 · 网页摘录与高亮</span>
+            <h3>严格区分「临时待读」与「长期沉淀」，全部可无损导出</h3>
+            <p class="desc">
+              不再把收藏夹变成只进不出的坟场。从外部任意 App 分享链接入队，读完即清；真正有价值的文章、段落与总结则沉淀为你的个人知识库。
+            </p>
+            <ul class="bullet-list">
+              <li>
+                <strong>稍后读（消耗型队列）</strong>：支持系统分享、剪贴板链接检测、列表长按入队；左滑标为已读（带撤销）、右滑一键转收藏，读到 90% 退出时轻提示移出。
+              </li>
+              <li>
+                <strong>网页摘录与锚点高亮（新）</strong>：阅读器内划词即可保存摘录并原地高亮，重开文章自动按上下文锚点还原高亮，支持记录想法、独立管理页检索与摘录分享卡。
+              </li>
+              <li>
+                <strong>收藏（单层分组 + 扁平 #标签）</strong>：轻量归类，支持分组 + 标签 + 关键词全库联合筛选，零多余层级。
+              </li>
+              <li>
+                <strong>4 类个人资产本地备份</strong>：稍后读、收藏、摘录、AI 总结一键导出无损 JSON（支持增量合并恢复）或结构化 Markdown，直接导入 Obsidian / Notion。
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块 04：AI 周刊 v3 特写 -->
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">04</span>周末复盘：杂志式 AI 周刊</h2>
+          <span class="section-sub">WEEKLY MAGAZINE ISSUE V3</span>
+        </div>
+
+        <div class="feature-row reverse">
+          <div class="feature-visual weekly-visual">
+            <div class="phone-shell phone-shell-weekly">
+              <div class="phone-screen">
+                <img
+                  src="/img/ai-hubreader/weekly.webp"
+                  alt="AI 周刊第 11 期杂志排版真机截图"
+                  width="720"
+                  height="1600"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+            <div class="dual-caption">AI 周刊 v3：双细线刊期报头、章节目录与编者按</div>
+          </div>
+
+          <div class="feature-copy">
+            <span class="feature-tag">每周一期 · 跨源脉络提炼</span>
+            <h3>哪怕工作日漏看，周末也能用 10 分钟补齐整周脉络</h3>
+            <p class="desc">
+              每期自动覆盖上周一至周日（北京时间）的全源高价值动态，按主题线索重新编排，而不是机械罗列链接清单。
+            </p>
+            <ul class="bullet-list">
+              <li>
+                <strong>本周综述与主题板块</strong>：先看全局主线，再通过顶部章节胶囊一键跳转到感兴趣的专题板块。
+              </li>
+              <li>
+                <strong>编者按点评</strong>：每个专题配独立短评，讲清楚几条新闻背后的因果联系与工程意义。
+              </li>
+              <li>
+                <strong>往期周刊随时翻阅</strong>：右上角一键切换历史期数，配合近 14 天热词榜与词云，回看行业风向演变。
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 明确不做什么 -->
+      <section id="manifesto" class="section">
+        <div class="manifesto-box">
+          <div class="manifesto-head">
+            <h2>我们明确不做这些</h2>
+            <span>NON-GOALS · 防偏航红线</span>
+          </div>
+          <div class="manifesto-grid">
+            <div class="manifesto-item">
+              <div class="manifesto-no">× 01</div>
+              <div>
+                <h4>不做账号体系与社交社区</h4>
+                <p>不要求登录注册，不做评论区、点赞与信息流算法推荐，把注意力还给内容本身。</p>
+              </div>
+            </div>
+            <div class="manifesto-item">
+              <div class="manifesto-no">× 02</div>
+              <div>
+                <h4>不做多 Tab 底部导航膨胀</h4>
+                <p>坚持「今天」单根页与二级页单栈推进，不靠在底部堆砌多套频道入口刷存在感。</p>
+              </div>
+            </div>
+            <div class="manifesto-item">
+              <div class="manifesto-no">× 03</div>
+              <div>
+                <h4>不做后台常驻保活与推送打扰</h4>
+                <p>不在后台偷偷耗电，不发小红点推送催你打开 App，想看的时候打开，最新日报就在那里。</p>
+              </div>
+            </div>
+            <div class="manifesto-item">
+              <div class="manifesto-no">× 04</div>
+              <div>
+                <h4>不把阅读页变成按钮杂货铺</h4>
+                <p>不放常驻 AI 聊天悬浮球，不堆砌花哨皮肤与多余开关，保持阅读器像纸页一样安静。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 架构与快速上手 -->
+      <section id="architecture" class="section">
+        <div class="section-head">
+          <h2 class="section-title"><span class="section-num">05</span>极简工程架构与上手方式</h2>
+          <span class="section-sub">ARCHITECTURE &amp; QUICK START</span>
+        </div>
+
+        <div class="arch-flow">
+          <div class="arch-card">
+            <div class="arch-step">STAGE 01 · 数据流水线</div>
+            <h4>Python 模块化抓取与预生成</h4>
+            <p>
+              每日定时抓取 8 个信息源并生成中文摘要、Top 10、热词与周刊，打包为每日归档 Bundle，单源失败自动继承上次快照。
+            </p>
+            <div class="tech-pills">
+              <span class="tech-pill">Python</span>
+              <span class="tech-pill">GitHub Actions</span>
+              <span class="tech-pill">Daily Bundle</span>
+            </div>
+          </div>
+
+          <div class="arch-card accent-top">
+            <div class="arch-step">STAGE 02 · Android 客户端</div>
+            <h4>轻量单模块，零重型依赖</h4>
+            <p>
+              不引入 Retrofit、Gson 与 DI 框架，统一 OkHttp + 原生 org.json + Room 持久化 + 分层磁盘优先缓存，冷启动断网照样流畅浏览。
+            </p>
+            <div class="tech-pills">
+              <span class="tech-pill">Kotlin 2.0</span>
+              <span class="tech-pill">Compose M3</span>
+              <span class="tech-pill">Room</span>
+              <span class="tech-pill">OkHttp</span>
+            </div>
+          </div>
+
+          <div class="arch-card">
+            <div class="arch-step">STAGE 03 · 3 步开始使用</div>
+            <h4>安装即看，AI 按需开启</h4>
+            <p>
+              ① 从 Releases 下载 APK 安装即看全部预生成内容；② 可选在「AI 服务」填入自己的 DeepSeek Key 开启总结/翻译/解释；③ 可选 Fork 流水线定制私有源。
+            </p>
+            <div class="tech-pills">
+              <span class="tech-pill">Android 7.0+</span>
+              <span class="tech-pill">DeepSeek Key</span>
+              <span class="tech-pill">MIT 开源</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部 CTA -->
+        <div class="cta-banner">
+          <h2>装进手机，明天早上用 5 分钟读完 AI 圈</h2>
+          <p>
+            完全开源免费（MIT 协议），无广告、无内购、无账号绑定。欢迎在 GitHub 提 Issue 交流或直接从源码构建。
+          </p>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href={releaseUrl} target="_blank" rel="noopener">
+              前往 Releases 下载最新 APK ↗
+            </a>
+            <a class="btn btn-secondary" href={repoUrl} target="_blank" rel="noopener">
+              GitHub 仓库 ↗
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <div>AI HubReader · Made by PENG · 纸墨日报设计系统</div>
+        <div>
+          <a href="/">博客首页</a>
+          &nbsp;·&nbsp;
+          <a href="/projects/">项目列表</a>
+          &nbsp;·&nbsp;
+          <a href={repoUrl} target="_blank" rel="noopener">GitHub</a>
+          &nbsp;·&nbsp;
+          <a href="#top">回到顶部 ↑</a>
+        </div>
+      </footer>
+    </main>
+
+    <style is:global>
+      :root {
+        --bg: #fbfaf7;
+        --surface: #ffffff;
+        --surface-low: #f5f2ea;
+        --surface-mid: #f1ede3;
+        --surface-high: #ece8de;
+        --ink: #1b1a17;
+        --ink-muted: #57534a;
+        --ink-subtle: #807b70;
+        --accent: #b93b1d;
+        --accent-soft: #f7e6e0;
+        --gold: #9c6b2f;
+        --gold-soft: #f5ecdc;
+        --hairline: #e4e0d6;
+        --outline: #b5b0a3;
+        --rule-strong: #1b1a17;
+        --inverse-bg: #24211c;
+        --inverse-ink: #f3f0e8;
+        --inverse-muted: #b5afa2;
+        --inverse-accent: #e07a56;
+        --phone-frame: #1c1b18;
+        --phone-shadow: 0 28px 60px -18px rgba(27, 26, 23, 0.22), 0 8px 20px -10px rgba(27, 26, 23, 0.12);
+
+        --font-serif: Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+        --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      }
+
+      [data-theme="dark"] {
+        --bg: #1b1917;
+        --surface: #242119;
+        --surface-low: #201d19;
+        --surface-mid: #2a2721;
+        --surface-high: #33302a;
+        --ink: #e8e4da;
+        --ink-muted: #a8a294;
+        --ink-subtle: #8f8a7e;
+        --accent: #e07a56;
+        --accent-soft: #3a2219;
+        --gold: #d2ac72;
+        --gold-soft: #332919;
+        --hairline: #2e2b26;
+        --outline: #524d43;
+        --rule-strong: #e8e4da;
+        --inverse-bg: #141210;
+        --inverse-ink: #e8e4da;
+        --inverse-muted: #a8a294;
+        --inverse-accent: #e07a56;
+        --phone-frame: #0f0e0d;
+        --phone-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.65), 0 8px 24px -10px rgba(0, 0, 0, 0.45);
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        line-height: 1.65;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        overflow-x: clip;
+        transition: background-color 0.25s ease, color 0.25s ease;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .topbar-inner {
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .back-link {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--ink-muted);
+        padding: 4px 10px;
+        border: 1px solid var(--hairline);
+        border-radius: 4px;
+        transition: border-color 0.15s, color 0.15s;
+      }
+
+      .back-link:hover {
+        border-color: var(--ink);
+        color: var(--ink);
+      }
+
+      .wordmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-serif);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .wordmark-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 20px;
+        border-radius: 4px;
+        background: var(--accent);
+        color: #fff8f4;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+      }
+
+      .wordmark em {
+        font-style: italic;
+        font-weight: 400;
+      }
+
+      .topbar-nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 13px;
+        color: var(--ink-muted);
+      }
+
+      .topbar-nav a:hover {
+        color: var(--accent);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .theme-btn {
+        appearance: none;
+        background: var(--surface-low);
+        color: var(--ink);
+        border: 1px solid var(--hairline);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s;
+      }
+
+      .theme-btn:hover {
+        border-color: var(--ink-muted);
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 11px 20px;
+        border-radius: 6px;
+        transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn-sm {
+        font-size: 12px;
+        padding: 6px 13px;
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: #fff8f4;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.06);
+      }
+
+      .btn-secondary {
+        background: transparent;
+        color: var(--ink);
+        border-color: var(--outline);
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--ink);
+        background: var(--surface-low);
+      }
+
+      .issue-strip {
+        margin-top: 24px;
+        padding: 9px 0;
+        border-top: 2px solid var(--rule-strong);
+        border-bottom: 1px solid var(--rule-strong);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+      }
+
+      .issue-strip .dot {
+        color: var(--accent);
+        margin: 0 6px;
+      }
+
+      .hero {
+        padding: 48px 0 68px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+        gap: 48px;
+        align-items: center;
+      }
+
+      .hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--accent);
+        margin-bottom: 14px;
+        font-weight: 600;
+      }
+
+      .hero-kicker::before {
+        content: "";
+        width: 18px;
+        height: 2px;
+        background: var(--accent);
+      }
+
+      .hero h1 {
+        font-family: var(--font-serif);
+        font-size: clamp(32px, 4.4vw, 48px);
+        line-height: 1.18;
+        letter-spacing: -0.025em;
+        margin: 0 0 18px;
+        font-weight: 700;
+      }
+
+      .hero h1 .accent-word {
+        color: var(--accent);
+      }
+
+      .hero-lead {
+        font-size: 16px;
+        line-height: 1.75;
+        color: var(--ink-muted);
+        margin: 0 0 24px;
+        max-width: 540px;
+      }
+
+      .loop-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px;
+        background: var(--surface-low);
+        border: 1px solid var(--hairline);
+        border-left: 3px solid var(--accent);
+        border-radius: 4px;
+        margin-bottom: 28px;
+        font-size: 13px;
+      }
+
+      .loop-step {
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .loop-arrow {
+        font-family: var(--font-mono);
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 30px;
+      }
+
+      .hero-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        padding-top: 22px;
+        border-top: 1px solid var(--hairline);
+      }
+
+      .stat-val {
+        font-family: var(--font-serif);
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.1;
+        color: var(--ink);
+      }
+
+      .stat-val span {
+        color: var(--accent);
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: var(--ink-muted);
+        margin-top: 4px;
+      }
+
+      .hero-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .phone-shell {
+        width: min(306px, 100%);
+        padding: 10px;
+        border-radius: 36px;
+        background: var(--phone-frame);
+        box-shadow: var(--phone-shadow);
+        position: relative;
+      }
+
+      .phone-shell-weekly {
+        width: min(290px, 100%);
+      }
+
+      .phone-screen {
+        border-radius: 27px;
+        overflow: hidden;
+        background: var(--bg);
+        aspect-ratio: 9 / 20;
+        position: relative;
+      }
+
+      .phone-screen img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top;
+        display: block;
+        transition: opacity 0.22s ease;
+      }
+
+      .stage-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        max-width: 390px;
+      }
+
+      .stage-tab {
+        appearance: none;
+        background: var(--surface-low);
+        color: var(--ink-muted);
+        border: 1px solid var(--hairline);
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .stage-tab:hover {
+        border-color: var(--outline);
+        color: var(--ink);
+      }
+
+      .stage-tab.active {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+
+      .stage-caption {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        text-align: center;
+        min-height: 20px;
+      }
+
+      .section {
+        padding: 64px 0;
+        border-top: 1px solid var(--hairline);
+      }
+
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px 24px;
+        padding-bottom: 16px;
+        margin-bottom: 36px;
+        border-bottom: 2px solid var(--rule-strong);
+      }
+
+      .section-num {
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 20px;
+        color: var(--accent);
+        margin-right: 10px;
+      }
+
+      .section-title {
+        font-family: var(--font-serif);
+        font-size: clamp(24px, 3vw, 30px);
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+
+      .section-sub {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+
+      .principles-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0;
+        border-top: 1px solid var(--hairline);
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .principle-item {
+        padding: 28px 26px;
+        border-right: 1px solid var(--hairline);
+      }
+
+      .principle-item:last-child {
+        border-right: none;
+      }
+
+      .principle-idx {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 10px;
+      }
+
+      .principle-item h3 {
+        font-family: var(--font-serif);
+        font-size: 19px;
+        margin: 0 0 10px;
+        line-height: 1.35;
+      }
+
+      .principle-item p {
+        font-size: 14px;
+        color: var(--ink-muted);
+        margin: 0;
+        line-height: 1.7;
+      }
+
+      .feature-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: 52px;
+        align-items: center;
+      }
+
+      .feature-row.reverse .feature-visual {
+        order: 2;
+      }
+
+      .weekly-visual {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .feature-tag {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 3px 9px;
+        border-radius: 3px;
+        margin-bottom: 12px;
+        letter-spacing: 0.04em;
+      }
+
+      .feature-tag.gold {
+        color: var(--gold);
+        background: var(--gold-soft);
+      }
+
+      .feature-copy h3 {
+        font-family: var(--font-serif);
+        font-size: clamp(22px, 2.6vw, 28px);
+        line-height: 1.28;
+        margin: 0 0 14px;
+      }
+
+      .feature-copy .desc {
+        font-size: 15px;
+        color: var(--ink-muted);
+        margin: 0 0 22px;
+        line-height: 1.75;
+      }
+
+      .bullet-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 12px;
+      }
+
+      .bullet-list li {
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 6px;
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: var(--ink-muted);
+      }
+
+      .bullet-list li strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .dual-phones {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 18px;
+        padding: 16px 0;
+      }
+
+      .dual-phones .phone-mini {
+        width: 47%;
+        max-width: 245px;
+        padding: 7px;
+        border-radius: 28px;
+        background: var(--phone-frame);
+        box-shadow: var(--phone-shadow);
+      }
+
+      .dual-phones .phone-mini.offset {
+        margin-top: 34px;
+      }
+
+      .dual-phones .phone-mini img {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 21px;
+      }
+
+      .dual-caption {
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--ink-subtle);
+        margin-top: 12px;
+      }
+
+      .sources-grid {
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .source-chip {
+        padding: 9px 12px;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 5px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .source-chip.highlight {
+        border-color: var(--accent);
+        background: var(--surface-low);
+      }
+
+      .source-chip-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .source-chip-new {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .source-chip-desc {
+        font-size: 11.5px;
+        color: var(--ink-muted);
+      }
+
+      .manifesto-box {
+        background: var(--inverse-bg);
+        color: var(--inverse-ink);
+        border-radius: 10px;
+        padding: 40px 38px;
+        border: 1px solid var(--hairline);
+      }
+
+      .manifesto-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 18px;
+        margin-bottom: 26px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .manifesto-head h2 {
+        font-family: var(--font-serif);
+        font-size: 24px;
+        margin: 0;
+        color: var(--inverse-ink);
+      }
+
+      .manifesto-head span {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--inverse-accent);
+      }
+
+      .manifesto-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 28px;
+      }
+
+      .manifesto-item {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      .manifesto-no {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--inverse-accent);
+        font-weight: 700;
+        padding-top: 2px;
+        flex-shrink: 0;
+      }
+
+      .manifesto-item h4 {
+        margin: 0 0 4px;
+        font-size: 15px;
+        color: var(--inverse-ink);
+      }
+
+      .manifesto-item p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--inverse-muted);
+        line-height: 1.65;
+      }
+
+      .arch-flow {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+
+      .arch-card {
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-top: 3px solid var(--rule-strong);
+        border-radius: 6px;
+        padding: 20px;
+      }
+
+      .arch-card.accent-top {
+        border-top-color: var(--accent);
+      }
+
+      .arch-step {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--ink-subtle);
+        margin-bottom: 6px;
+      }
+
+      .arch-card h4 {
+        font-family: var(--font-serif);
+        font-size: 17px;
+        margin: 0 0 8px;
+      }
+
+      .arch-card p {
+        font-size: 13px;
+        color: var(--ink-muted);
+        margin: 0 0 12px;
+        line-height: 1.65;
+      }
+
+      .tech-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .tech-pill {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        padding: 2px 8px;
+        background: var(--surface-low);
+        border: 1px solid var(--hairline);
+        border-radius: 3px;
+        color: var(--ink-muted);
+      }
+
+      .cta-banner {
+        text-align: center;
+        padding: 52px 28px;
+        background: var(--surface-low);
+        border: 1px solid var(--hairline);
+        border-top: 2px solid var(--rule-strong);
+        border-bottom: 2px solid var(--rule-strong);
+        border-radius: 4px;
+      }
+
+      .cta-banner h2 {
+        font-family: var(--font-serif);
+        font-size: clamp(24px, 3vw, 32px);
+        margin: 0 0 10px;
+      }
+
+      .cta-banner p {
+        font-size: 14.5px;
+        color: var(--ink-muted);
+        margin: 0 auto 24px;
+        max-width: 520px;
+      }
+
+      .cta-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      footer {
+        padding: 30px 0 44px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--ink-subtle);
+      }
+
+      footer a:hover {
+        color: var(--accent);
+      }
+
+      @media (max-width: 900px) {
+        .topbar-nav {
+          display: none;
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 40px;
+          padding: 32px 0 52px;
+        }
+
+        .principles-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .principle-item {
+          border-right: none;
+          border-bottom: 1px solid var(--hairline);
+          padding: 22px 0;
+        }
+
+        .principle-item:last-child {
+          border-bottom: none;
+        }
+
+        .feature-row {
+          grid-template-columns: 1fr;
+          gap: 32px;
+        }
+
+        .feature-row.reverse .feature-visual {
+          order: 0;
+        }
+
+        .manifesto-grid,
+        .arch-flow {
+          grid-template-columns: 1fr;
+        }
+
+        .manifesto-box {
+          padding: 28px 22px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .container {
+          padding: 0 16px;
+        }
+
+        .sources-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .dual-phones {
+          gap: 12px;
+        }
+
+        .dual-phones .phone-mini {
+          width: 48%;
+          padding: 5px;
+          border-radius: 20px;
+        }
+
+        .dual-phones .phone-mini img {
+          border-radius: 15px;
+        }
+      }
+    </style>
+
+    <script>
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+      themeBtn?.addEventListener('click', () => {
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+          root.removeAttribute('data-theme');
+          themeBtn.textContent = '墨底 Dark';
+          themeColorMeta?.setAttribute('content', '#FBFAF7');
+        } else {
+          root.setAttribute('data-theme', 'dark');
+          themeBtn.textContent = '纸白 Light';
+          themeColorMeta?.setAttribute('content', '#1B1917');
+        }
+      });
+
+      const stageImg = document.getElementById('stageImg') as HTMLImageElement | null;
+      const stageCaption = document.getElementById('stageCaption');
+      const tabs = document.querySelectorAll<HTMLButtonElement>('.stage-tab');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          if (!stageImg) return;
+          stageImg.style.opacity = '0.25';
+          const nextSrc = tab.dataset.src ?? '';
+          const nextAlt = tab.dataset.alt ?? '';
+          const nextCaption = tab.dataset.caption ?? '';
+          window.setTimeout(() => {
+            stageImg.src = nextSrc;
+            stageImg.alt = nextAlt;
+            if (stageCaption) stageCaption.textContent = nextCaption;
+            stageImg.style.opacity = '1';
+          }, 110);
+        });
+      });
+    </script>
+  </body>
+</html>
